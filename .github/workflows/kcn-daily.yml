@@ -1,13 +1,6 @@
 name: KCN daily collection
 on:
-  schedule:
-    # KST 05:17 primary; 06:17, 07:17, 08:17 recovery attempts.
-    # Avoid the busy top of the hour. The server replays completed daily runs.
-    - cron: '17 20-23 * * *'
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths: ['.github/workflows/kcn-daily.yml']
 permissions:
   id-token: write
   contents: none
