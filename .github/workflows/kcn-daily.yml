@@ -1,6 +1,11 @@
 name: KCN daily collection
 on:
   workflow_dispatch:
+    inputs:
+      retry_run_id:
+        description: 'Monitor runId: failed channels only; blank collects current day'
+        required: false
+        type: string
 permissions:
   id-token: write
   contents: none
@@ -14,12 +19,19 @@ jobs:
     steps:
       - name: Collect active channels with short-lived identity
         shell: bash
+        env:
+          KCN_RETRY_RUN_ID: ${{ inputs.retry_run_id }}
         run: |
           node --input-type=module <<'NODE'
           import { setTimeout as pause } from 'node:timers/promises';
+          import { appendFileSync } from 'node:fs';
           const endpoint = 'https://kcn-monitor.g1yun85.chatgpt.site/api/automation/daily-collect';
           const deadline = Date.now() + 50 * 60 * 1000;
-          let body = {}, failures = 0, completed = false;
+          let body = {}, failures = 0, completed = false, lastResult = null, fatalCode = '';
+          const retryOf = process.env.KCN_RETRY_RUN_ID || '';
+          if (retryOf && !/^[-a-zA-Z0-9]{1,100}$/.test(retryOf)) throw new Error('INVALID_RECOVERY_ID');
+          const transport = { requestErrors: 0, invalidResponses: 0, rateLimits: 0, serverErrors: 0 };
+          const codes = new Set(['RATE_LIMIT','NOT_FOUND','ACCESS_BLOCKED','REMOTE_ERROR','HTTP_ERROR','PARSE_ERROR','TIMEOUT','NETWORK_ERROR','CONFIG_ERROR','RSS_SERVICE_ERROR','COLLECTION_ERROR']);
           async function call(body) {
             const identityUrl = new URL(process.env.ACTIONS_ID_TOKEN_REQUEST_URL);
             identityUrl.searchParams.set('audience', endpoint);
@@ -32,13 +44,14 @@ jobs:
             if (typeof token !== 'string') throw new Error('IDENTITY_UNAVAILABLE');
             const response = await fetch(endpoint + '?action=step', {
               method: 'POST', headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ ...body, identity: token }), signal: AbortSignal.timeout(180000), redirect: 'error'
+              body: JSON.stringify({ ...body, ...(retryOf ? { retryOf } : {}), identity: token }), signal: AbortSignal.timeout(180000), redirect: 'error'
             });
             // Never print tokens, headers, response bodies or channel details.
             let result;
-            try { result = await response.json(); } catch { throw new Error('INVALID_RESPONSE'); }
+            try { result = await response.json(); } catch { transport.invalidResponses++; throw new Error('INVALID_RESPONSE'); }
             return { response, result };
           }
+          try {
           // Exercise production denial paths without printing response bodies.
           for (const [path, method, body, expected] of [
             [endpoint, 'GET', undefined, 405],
@@ -54,24 +67,27 @@ jobs:
           for (let attempt = 0; attempt < 200 && Date.now() < deadline; attempt++) {
             let response, result;
             try { ({ response, result } = await call(body)); }
-            catch { if (++failures > 3) throw new Error('REQUEST_FAILED'); await pause(15000); continue; }
+            catch { transport.requestErrors++; if (++failures > 3) throw new Error('REQUEST_FAILED'); await pause(15000); continue; }
             if ([401, 403].includes(response.status)) throw new Error('AUTHORIZATION_FAILED_HTTP_' + response.status + (result.status === 'unauthorized' ? '_APP' : '_UPSTREAM'));
             if (response.status === 429) {
+              transport.rateLimits++;
               const delay = Math.min(3600000, Math.max(1500, Number(result.retryAfterMs) || 1500));
               if (Date.now() + delay >= deadline) throw new Error('RUN_NOT_AVAILABLE');
               await pause(delay); continue;
             }
             if (response.status >= 500) {
+              transport.serverErrors++;
               if (++failures > 3) throw new Error('SERVER_UNAVAILABLE');
               await pause(15000); continue;
             }
             if (!response.ok || typeof result.runId !== 'string' || !Number.isInteger(result.cursor)) throw new Error('COLLECTION_REJECTED');
+            lastResult = result;
             failures = 0;
             body = { runId: result.runId, cursor: result.cursor };
             if (result.done === true) {
               // Finish a previously interrupted day, then begin the current day.
               const today = new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10);
-              if (result.scheduleDate !== today) { body = {}; await pause(1500); continue; }
+              if (!retryOf && result.scheduleDate !== today) { body = {}; await pause(1500); continue; }
               // A repeated start must return the completed daily run, without a new collection.
               await pause(Math.min(30000, Math.max(1500, Number(result.retryAfterMs) || 1500)));
               const repeated = await call({});
@@ -87,4 +103,29 @@ jobs:
             await pause(Math.min(30000, Math.max(300, Number(result.retryAfterMs) || 300)));
           }
           if (!completed) throw new Error('COLLECTION_DEADLINE');
+          } catch (error) {
+            fatalCode = /^[A-Z0-9_]+$/.test(error?.message || '') ? error.message : 'REQUEST_FAILED';
+            throw new Error(fatalCode);
+          } finally {
+            const count = key => Number.isInteger(lastResult?.[key]) && lastResult[key] >= 0 ? String(lastResult[key]) : 'unknown';
+            const errors = {};
+            for (const item of lastResult?.channelResults || []) {
+              if (item.status !== 'failure') continue;
+              const code = codes.has(item.code) ? item.code : 'COLLECTION_ERROR';
+              errors[code] = (errors[code] || 0) + 1;
+            }
+            const outcome = completed ? (Number(lastResult?.failureCount) > 0 ? 'Completed with channel errors' : 'Completed') : 'Incomplete';
+            const summary = [
+              '## KCN collection: ' + outcome,
+              '', '| Metric | Count |', '| --- | ---: |',
+              ...['sourceCount','successCount','noDataCount','warningCount','failureCount','insertedCount','duplicateCount'].map(key => '| ' + key + ' | ' + count(key) + ' |'),
+              '', 'Mode: ' + (retryOf ? 'Failed channels only' : 'Current day'),
+              'Result: ' + (fatalCode || 'OK'),
+              '', 'Channel error counts: ' + JSON.stringify(errors),
+              'Transport diagnostics: ' + JSON.stringify(transport),
+              '', 'Detailed channel records remain in KCN Monitor. No schedule is created.', ''
+            ].join('\n');
+            console.log('KCN outcome: ' + outcome + '; failures=' + count('failureCount') + '; inserted=' + count('insertedCount'));
+            if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary);
+          }
           NODE
