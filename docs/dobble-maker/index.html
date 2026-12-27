@@ -1,0 +1,4229 @@
+<!doctype html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>도블 도안 메이커</title>
+<style>
+/*
+  Design Exploration (own-look.md):
+  1. Round yellow Dobble tin & sunny felt game table (#FFD53D ground, crisp #FFFDF7 circular cards, #2B235A plum-indigo ink, #5A39B8 royal violet rims)
+  2. Green self-healing craft cutting mat with white grid & scissors
+  3. Darkroom lightbox contact sheet with loupe
+
+  Chosen: #1 — The iconic Dobble yellow tin tabletop.
+  Ground is bright game-table yellow (#FFD53D) in light mode and deep plum night table (#1E1A30) in dark mode.
+  Every card sits on it as a real circular game card with a thick ink rim and soft tabletop shadow.
+  Fonts: Jua (playful round display) + Pretendard (crisp readable UI).
+*/
+
+:root {
+  --bg: #FFD53D;
+  --bg-pattern: rgba(180, 122, 0, 0.10);
+  --surface: #FFFDF7;
+  --surface-2: #F7F1DF;
+  --ink: #261D4B;
+  --ink-soft: #5D537E;
+  --line: rgba(38, 29, 75, 0.14);
+  --violet: #5A39B8;
+  --violet-dark: #422592;
+  --coral: #E84A5F;
+  --mint: #169B78;
+  --gold: #F5A623;
+  --shadow: 0 8px 24px rgba(55, 34, 0, 0.16);
+  --shadow-sm: 0 3px 10px rgba(55, 34, 0, 0.12);
+  --card-shadow: 0 6px 14px rgba(38, 29, 75, 0.18), inset 0 0 0 1px rgba(255,255,255,0.8);
+  --rim-color: #5A39B8;
+  --card-bg: #FFFFFF;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1E1A30;
+    --bg-pattern: rgba(255, 213, 61, 0.06);
+    --surface: #2B2542;
+    --surface-2: #352E52;
+    --ink: #FFF7DF;
+    --ink-soft: #C7BEE0;
+    --line: rgba(255, 247, 223, 0.14);
+    --violet: #9B7BFF;
+    --violet-dark: #7D5AE8;
+    --coral: #FF6B7D;
+    --mint: #38CFA6;
+    --shadow: 0 10px 28px rgba(0, 0, 0, 0.42);
+    --shadow-sm: 0 4px 12px rgba(0, 0, 0, 0.28);
+    --card-shadow: 0 6px 16px rgba(0, 0, 0, 0.42);
+  }
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  background: var(--bg);
+  background-image: radial-gradient(var(--bg-pattern) 2px, transparent 2px);
+  background-size: 22px 22px;
+  color: var(--ink);
+  font-family: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
+  line-height: 1.45;
+  overflow-x: hidden;
+}
+
+body {
+  padding-bottom: calc(96px + env(safe-area-inset-bottom));
+}
+
+.wrap {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 16px 14px 20px;
+}
+
+/* Header */
+.hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 2px 14px;
+}
+
+.hero-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.tin-badge {
+  width: 52px;
+  height: 52px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 4px solid var(--violet);
+  box-shadow: var(--shadow-sm);
+  display: grid;
+  place-items: center;
+  position: relative;
+}
+
+.tin-badge img {
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
+}
+
+.title-group h1 {
+  margin: 0;
+  font-family: "Jua", "Pretendard", sans-serif;
+  font-size: 26px;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+
+.title-group p {
+  margin: 4px 0 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
+.verify-pill {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1.5px solid var(--line);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--mint);
+  box-shadow: var(--shadow-sm);
+}
+
+/* Top Tabs */
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  background: var(--surface-2);
+  padding: 5px;
+  border-radius: 18px;
+  border: 1.5px solid var(--line);
+  box-shadow: var(--shadow-sm);
+  margin-bottom: 14px;
+  position: sticky;
+  top: 8px;
+  z-index: 20;
+}
+
+.tab-btn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--ink-soft);
+  font-family: "Jua", "Pretendard", sans-serif;
+  font-size: 15px;
+  min-height: 44px;
+  border-radius: 13px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  transition: transform 0.12s ease, background 0.15s ease, color 0.15s ease;
+}
+
+.tab-btn:active { transform: scale(0.96); }
+.tab-btn.active {
+  background: var(--violet);
+  color: #FFFFFF;
+  box-shadow: 0 3px 10px rgba(90, 57, 184, 0.35);
+}
+
+/* Panel */
+.panel {
+  background: var(--surface);
+  border-radius: 24px;
+  padding: 16px;
+  border: 2px solid var(--line);
+  box-shadow: var(--shadow);
+  margin-bottom: 14px;
+}
+
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+
+.panel-title {
+  margin: 0;
+  font-family: "Jua", "Pretendard", sans-serif;
+  font-size: 19px;
+  color: var(--ink);
+}
+
+.panel-sub {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+
+.view { display: none; }
+.view.active { display: block; }
+
+/* Deck size selector */
+.size-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+@media (max-width: 480px) {
+  .size-grid { grid-template-columns: repeat(2, 1fr); }
+}
+
+.size-btn {
+  appearance: none;
+  border: 2px solid var(--line);
+  background: var(--surface-2);
+  color: var(--ink);
+  border-radius: 16px;
+  padding: 11px 10px;
+  min-height: 68px;
+  cursor: pointer;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+}
+
+.size-btn:active { transform: scale(0.97); }
+.size-btn strong {
+  font-family: "Jua", "Pretendard", sans-serif;
+  font-size: 17px;
+  line-height: 1.15;
+}
+.size-btn span {
+  font-size: 12px;
+  color: var(--ink-soft);
+  font-weight: 600;
+}
+.size-btn.active {
+  background: var(--violet);
+  border-color: var(--violet-dark);
+  color: #FFFFFF;
+}
+.size-btn.active span { color: rgba(255,255,255,0.88); }
+
+/* Progress bar */
+.progress-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+
+.progress-track {
+  height: 10px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  overflow: hidden;
+  margin-bottom: 14px;
+}
+
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--violet), var(--coral));
+  width: 0%;
+  transition: width 0.25s ease;
+}
+
+/* Action Buttons */
+.btn-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.btn {
+  appearance: none;
+  border: 0;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 14px;
+  font-family: "Pretendard", sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  text-decoration: none;
+  transition: transform 0.12s ease, opacity 0.15s ease;
+}
+
+.btn:active { transform: scale(0.96); }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+.btn-primary {
+  background: var(--violet);
+  color: #FFFFFF;
+  box-shadow: 0 4px 12px rgba(90, 57, 184, 0.28);
+}
+.btn-coral {
+  background: var(--coral);
+  color: #FFFFFF;
+  box-shadow: 0 4px 12px rgba(232, 74, 95, 0.26);
+}
+.btn-soft {
+  background: var(--surface-2);
+  color: var(--ink);
+  border: 1.5px solid var(--line);
+}
+.btn-danger {
+  background: transparent;
+  color: var(--coral);
+  border: 1.5px solid rgba(232, 74, 95, 0.35);
+}
+
+.upload-zone {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 2.5px dashed var(--violet);
+  border-radius: 20px;
+  background: var(--surface-2);
+  padding: 18px 14px;
+  text-align: center;
+  cursor: pointer;
+  margin-bottom: 14px;
+  transition: transform 0.12s ease, background 0.15s ease;
+}
+
+.upload-zone:active { transform: scale(0.985); }
+.upload-zone input[type="file"] {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+  width: 100%;
+  height: 100%;
+}
+
+.upload-zone strong {
+  font-family: "Jua", "Pretendard", sans-serif;
+  font-size: 17px;
+  color: var(--violet);
+}
+
+.upload-zone span {
+  font-size: 12.5px;
+  color: var(--ink-soft);
+}
+
+/* Slot Grid */
+.slot-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(74px, 1fr));
+  gap: 10px;
+}
+
+.slot {
+  appearance: none;
+  border: 2px solid var(--line);
+  background: var(--surface-2);
+  border-radius: 16px;
+  padding: 6px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  position: relative;
+  transition: transform 0.12s ease, border-color 0.15s ease;
+}
+
+.slot:active { transform: scale(0.94); }
+.slot.filled {
+  border-color: var(--violet);
+  background: var(--card-bg);
+}
+
+.slot-thumb {
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background: var(--surface);
+  border: 2px solid rgba(38,29,75,0.1);
+  position: relative;
+}
+
+.slot-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.slot-emoji {
+  font-size: 28px;
+  line-height: 1;
+}
+
+.slot-num {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--ink-soft);
+  line-height: 1;
+}
+
+.slot-badge {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--violet);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+}
+
+/* Style Controls */
+.control-group {
+  margin-bottom: 14px;
+}
+.control-group:last-child { margin-bottom: 0; }
+.control-label {
+  display: block;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--ink);
+  margin-bottom: 8px;
+}
+
+.swatch-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.swatch {
+  appearance: none;
+  border: 2.5px solid var(--line);
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  cursor: pointer;
+  position: relative;
+  transition: transform 0.12s ease;
+}
+.swatch:active { transform: scale(0.92); }
+.swatch.active {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--ink);
+}
+
+.chip-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.chip {
+  appearance: none;
+  border: 1.5px solid var(--line);
+  background: var(--surface-2);
+  color: var(--ink);
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 12px;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.12s ease, background 0.15s ease;
+}
+.chip:active { transform: scale(0.96); }
+.chip.active {
+  background: var(--violet);
+  border-color: var(--violet-dark);
+  color: #fff;
+}
+
+/* Card Preview Grid */
+.cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 14px;
+}
+
+@media (max-width: 420px) {
+  .cards-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+}
+
+.dobble-card-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.dobble-card {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: 14px;
+  background: var(--card-bg);
+  box-shadow: var(--card-shadow);
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+  border: 0;
+  padding: 0;
+  transition: transform 0.14s ease;
+}
+
+.dobble-card.round {
+  border-radius: 50%;
+}
+
+.dobble-card:active { transform: scale(0.95); }
+
+.dobble-card canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.card-caption {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+/* Game View */
+.game-arena {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.game-hud {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: var(--surface-2);
+  padding: 10px 14px;
+  border-radius: 16px;
+  border: 1.5px solid var(--line);
+}
+
+.hud-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 60px;
+}
+.hud-stat span {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+.hud-stat strong {
+  font-family: "Jua", "Pretendard", sans-serif;
+  font-size: 22px;
+  line-height: 1.1;
+  color: var(--violet);
+}
+
+.game-boards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  width: 100%;
+  max-width: 680px;
+}
+
+@media (max-width: 520px) {
+  .game-boards {
+    grid-template-columns: 1fr;
+    max-width: 310px;
+  }
+}
+
+.game-card-box {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+}
+
+.game-card-box canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  border-radius: 16px;
+  box-shadow: var(--card-shadow);
+  cursor: pointer;
+}
+.game-card-box canvas.round {
+  border-radius: 50%;
+}
+
+.game-msg {
+  font-family: "Jua", "Pretendard", sans-serif;
+  font-size: 18px;
+  text-align: center;
+  min-height: 26px;
+  color: var(--ink);
+}
+.game-msg.ok { color: var(--mint); }
+.game-msg.bad { color: var(--coral); }
+
+/* Print Sheet View */
+.sheet-preview-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.sheet-item {
+  background: var(--surface-2);
+  border: 1.5px solid var(--line);
+  border-radius: 18px;
+  padding: 12px;
+}
+
+.sheet-item-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+
+.sheet-item-head strong {
+  font-family: "Jua", "Pretendard", sans-serif;
+  font-size: 16px;
+}
+
+.sheet-img-wrap {
+  background: #FFFFFF;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid rgba(0,0,0,0.12);
+  max-width: 420px;
+  margin: 0 auto;
+}
+
+.sheet-img-wrap img {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+/* Modal */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 10, 30, 0.72);
+  z-index: 100;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.modal-backdrop.open { display: flex; }
+
+.modal-card {
+  width: 100%;
+  max-width: 400px;
+  background: var(--surface);
+  color: var(--ink);
+  border-radius: 26px;
+  padding: 18px;
+  border: 2px solid var(--line);
+  box-shadow: 0 20px 50px rgba(0,0,0,0.4);
+  max-height: 92vh;
+  overflow-y: auto;
+}
+
+.modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.modal-head h3 {
+  margin: 0;
+  font-family: "Jua", "Pretendard", sans-serif;
+  font-size: 20px;
+}
+
+.icon-close {
+  appearance: none;
+  border: 0;
+  background: var(--surface-2);
+  color: var(--ink);
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  font-size: 20px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.crop-stage {
+  width: 240px;
+  height: 240px;
+  margin: 0 auto 14px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 4px solid var(--violet);
+  background: var(--surface-2);
+  position: relative;
+}
+
+.crop-stage canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.slider-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.slider-row span { width: 52px; flex-shrink: 0; }
+.slider-row input[type="range"] {
+  flex: 1;
+  accent-color: var(--violet);
+  min-height: 36px;
+}
+
+.zoom-card-wrap {
+  width: min(320px, 80vw);
+  aspect-ratio: 1 / 1;
+  margin: 0 auto 12px;
+}
+.zoom-card-wrap canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  border-radius: 18px;
+  box-shadow: var(--card-shadow);
+}
+.zoom-card-wrap canvas.round {
+  border-radius: 50%;
+}
+
+.note-box {
+  background: var(--surface-2);
+  border: 1.5px solid var(--line);
+  border-radius: 14px;
+  padding: 10px 12px;
+  font-size: 12.5px;
+  color: var(--ink-soft);
+}
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(22px + env(safe-area-inset-bottom));
+  transform: translateX(-50%) translateY(20px);
+  background: #261D4B;
+  color: #FFFDF7;
+  padding: 10px 18px;
+  border-radius: 999px;
+  font-size: 13.5px;
+  font-weight: 700;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 200;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+  white-space: nowrap;
+}
+.toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+.text-input {
+  width: 100%;
+  min-height: 44px;
+  border-radius: 12px;
+  border: 1.5px solid var(--line);
+  background: var(--surface-2);
+  color: var(--ink);
+  font-family: "Pretendard", sans-serif;
+  font-size: 14px;
+  padding: 0 12px;
+}
+
+.hidden-input { display: none; }
+
+/* ===== Background removal (배경 제거 · 누끼) ===== */
+.crop-stage, .crop-stage canvas { touch-action: none; }
+.crop-stage { transition: border-radius 0.15s ease; }
+.crop-stage.cutout-mode { border-radius: 22px; }
+.crop-stage canvas { cursor: crosshair; }
+
+.slot-thumb.checker {
+  background-color: #f6f3ec;
+  background-image: conic-gradient(#ddd6c4 25%, transparent 0 50%, #ddd6c4 0 75%, transparent 0);
+  background-size: 12px 12px;
+}
+.slot-badge.cut { background: var(--coral); font-size: 11px; }
+
+.cutout-wrap {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1.5px dashed var(--line);
+}
+.cutout-toggle {
+  appearance: none;
+  width: 100%;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 14px;
+  border-radius: 14px;
+  background: var(--surface-2);
+  border: 1.5px solid var(--line);
+  color: var(--ink);
+  font-family: "Jua", "Pretendard", sans-serif;
+  font-size: 16px;
+  cursor: pointer;
+}
+.cutout-toggle:active { transform: scale(0.98); }
+.cutout-toggle .chev { font-size: 11px; color: var(--ink-soft); transition: transform 0.15s ease; }
+.cutout-toggle[aria-expanded="true"] .chev { transform: rotate(180deg); }
+.cutout-panel { margin-top: 10px; }
+.cutout-panel[hidden] { display: none; }
+
+.engine-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgba(22, 155, 120, 0.10);
+  border: 1.5px solid rgba(22, 155, 120, 0.28);
+  color: var(--mint);
+  font-size: 12px;
+  font-weight: 800;
+}
+.cutout-status {
+  margin: 8px 2px 10px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ink-soft);
+  min-height: 18px;
+}
+.btn-auto-cutout {
+  width: 100%;
+  min-height: 50px;
+  margin-top: 10px;
+  font-family: "Jua", "Pretendard", sans-serif;
+  font-size: 17px;
+}
+.cutout-tools {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.tool-btn {
+  appearance: none;
+  min-height: 44px;
+  padding: 0 6px;
+  border-radius: 12px;
+  border: 1.5px solid var(--line);
+  background: var(--surface-2);
+  color: var(--ink);
+  font-family: "Pretendard", sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.12s ease, background 0.15s ease;
+}
+.tool-btn:active { transform: scale(0.96); }
+.tool-btn.active {
+  background: var(--violet);
+  border-color: var(--violet-dark);
+  color: #FFFFFF;
+}
+.cutout-sliders .slider-row { margin-bottom: 4px; }
+.cutout-sliders .slider-row span { width: 78px; font-size: 12.5px; }
+.cutout-sliders .slider-row input[type="range"] { min-height: 44px; }
+.slider-val {
+  flex-shrink: 0;
+  width: 40px;
+  text-align: right;
+  font-style: normal;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--ink-soft);
+}
+.cutout-actions {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 8px;
+}
+.cutout-actions .btn { padding: 0 4px; font-size: 13px; }
+.engine-note {
+  margin: 10px 0 0;
+  font-size: 11.5px;
+  line-height: 1.55;
+  color: var(--ink-soft);
+}
+.tin-badge .tin-emoji { font-size: 30px; line-height: 1; }
+
+/* ===== AI 누끼 (진행률 · 대체 버튼) ===== */
+.ai-progress { margin: 8px 0 2px; }
+.ai-progress[hidden] { display: none; }
+.ai-progress-track {
+  height: 10px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1.5px solid var(--line);
+  overflow: hidden;
+}
+.ai-progress-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--violet), var(--mint));
+  transition: width 0.2s ease;
+}
+.ai-progress-fill.indeterminate { animation: aiPulse 1.2s ease-in-out infinite; }
+@keyframes aiPulse { 0%, 100% { opacity: 0.4; } 50% { opacity: 1; } }
+.ai-progress-text {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--ink-soft);
+}
+.cutout-fallback-row { display: flex; justify-content: center; margin-top: 4px; }
+.link-btn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  padding: 6px 8px;
+  color: var(--ink-soft);
+  font-family: "Pretendard", sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.link-btn:disabled { opacity: 0.45; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <div class="hero-left">
+      <div class="tin-badge">
+        <span class="tin-emoji" aria-hidden="true">🎲</span>
+      </div>
+      <div class="title-group">
+        <h1>도블 도안 메이커</h1>
+        <p id="heroSub">내 사진으로 딱 1개씩 겹치는 보드게임 만들기</p>
+      </div>
+    </div>
+    <div class="verify-pill" id="verifyPill">✓ 수학 검증됨</div>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab-btn active" data-tab="photos" role="tab">사진 넣기</button>
+    <button class="tab-btn" data-tab="cards" role="tab">카드 도안</button>
+    <button class="tab-btn" data-tab="play" role="tab">짝 찾기</button>
+    <button class="tab-btn" data-tab="print" role="tab">A4 저장</button>
+  </nav>
+
+  <!-- VIEW 1: PHOTOS -->
+  <section class="view active" id="view-photos">
+    <div class="panel">
+      <div class="panel-head">
+        <div>
+          <h2 class="panel-title">1. 몇 장짜리 도블로 만들까요?</h2>
+          <p class="panel-sub">모든 카드 쌍에 같은 그림이 정확히 1개만 들어가게 자동 계산돼요.</p>
+        </div>
+      </div>
+      <div class="size-grid" id="sizeGrid">
+        <button class="size-btn" data-n="2">
+          <strong>맛보기 · 7장</strong>
+          <span>카드당 3개 · 사진 7장</span>
+        </button>
+        <button class="size-btn active" data-n="3">
+          <strong>미니 · 13장</strong>
+          <span>카드당 4개 · 사진 13장</span>
+        </button>
+        <button class="size-btn" data-n="5">
+          <strong>스탠다드 · 31장</strong>
+          <span>카드당 6개 · 사진 31장</span>
+        </button>
+        <button class="size-btn" data-n="7">
+          <strong>정품 · 57장</strong>
+          <span>카드당 8개 · 사진 57장</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <div>
+          <h2 class="panel-title">2. 내 사진 올리기</h2>
+          <p class="panel-sub">여러 장을 한꺼번에 고를 수 있고, 칸을 누르면 확대·위치를 조절해요.</p>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-soft" id="btnAutoAllCutout" type="button">✨ 일괄 자동 누끼 (AI)</button>
+          <button class="btn btn-soft" id="btnResetPhotos" type="button">초기화</button>
+        </div>
+      </div>
+
+      <div class="progress-row">
+        <span id="progressText">내 사진 0 / 13장</span>
+        <span id="progressHint">빈 칸은 기본 아이콘으로 미리 보여요</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+      <div class="ai-progress" id="aiBulkProgress" hidden>
+        <div class="ai-progress-track"><div class="ai-progress-fill" id="aiBulkProgressFill"></div></div>
+        <span class="ai-progress-text" id="aiBulkProgressText"></span>
+      </div>
+
+      <label class="upload-zone">
+        <input type="file" id="multiFileInput" accept="image/*" multiple>
+        <strong>여기를 눌러 사진 여러 장 한꺼번에 고르기</strong>
+        <span>정사각형/원형에 맞게 가볍게 줄여서 기기에 저장돼요 · 투명 PNG는 투명도 그대로 유지</span>
+      </label>
+
+      <div class="slot-grid" id="slotGrid"></div>
+    </div>
+  </section>
+
+  <!-- VIEW 2: CARDS & STYLE -->
+  <section class="view" id="view-cards">
+    <div class="panel">
+      <div class="panel-head">
+        <div>
+          <h2 class="panel-title">카드 스타일 꾸미기</h2>
+          <p class="panel-sub">카드를 누르면 크게 볼 수 있어요.</p>
+        </div>
+        <button class="btn btn-primary" id="btnShuffle" type="button">배치 다시 섞기</button>
+      </div>
+
+      <div class="control-group">
+        <span class="control-label">카드 모양 (자르기 편한 정사각 기본)</span>
+        <div class="chip-row cardShapeChips">
+          <button class="chip active" data-cardshape="square">정사각 (가위질 편함)</button>
+          <button class="chip" data-cardshape="circle">원형 (정품 느낌)</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <span class="control-label">테두리 색</span>
+        <div class="swatch-row" id="rimSwatches"></div>
+      </div>
+
+      <div class="control-group">
+        <span class="control-label">카드 배경 색</span>
+        <div class="swatch-row" id="bgSwatches"></div>
+      </div>
+
+      <div class="control-group">
+        <span class="control-label">사진 모양 & 배치</span>
+        <div class="chip-row" id="shapeChips">
+          <button class="chip active" data-shape="circle">동그라미</button>
+          <button class="chip" data-shape="rounded">둥근 네모</button>
+          <button class="chip" data-shape="sticker">흰 테두리</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <span class="control-label">회전·크기 변화</span>
+        <div class="chip-row" id="modeChips">
+          <button class="chip active" data-mode="classic">도블 느낌 (랜덤 회전·크기)</button>
+          <button class="chip" data-mode="neat">아이용 (똑바로·균일)</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <div>
+          <h2 class="panel-title" id="cardsHeading">완성된 카드 (13장)</h2>
+          <p class="panel-sub" id="verifyDetail">66개 카드 쌍 모두 공통 그림 1개 확인됨</p>
+        </div>
+      </div>
+      <div class="cards-grid" id="cardsGrid"></div>
+    </div>
+  </section>
+
+  <!-- VIEW 3: PLAY TEST -->
+  <section class="view" id="view-play">
+    <div class="panel">
+      <div class="panel-head">
+        <div>
+          <h2 class="panel-title">짝 찾기 테스트 게임</h2>
+          <p class="panel-sub">두 카드에서 똑같은 그림을 찾아 아무 쪽이나 눌러 보세요!</p>
+        </div>
+        <button class="btn btn-primary" id="btnNextPair" type="button">새 문제</button>
+      </div>
+
+      <div class="game-arena">
+        <div class="game-hud">
+          <div class="hud-stat">
+            <span>연속 정답</span>
+            <strong id="hudScore">0</strong>
+          </div>
+          <div class="hud-stat">
+            <span>걸린 시간</span>
+            <strong id="hudTime">0.0s</strong>
+          </div>
+          <div class="hud-stat">
+            <span>최고 기록</span>
+            <strong id="hudBest">-</strong>
+          </div>
+        </div>
+
+        <div class="game-msg" id="gameMsg">똑같은 그림 1개를 찾아 눌러요</div>
+
+        <div class="game-boards">
+          <div class="game-card-box">
+            <canvas id="gameCanvasA" width="600" height="600"></canvas>
+          </div>
+          <div class="game-card-box">
+            <canvas id="gameCanvasB" width="600" height="600"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIEW 4: PRINT A4 -->
+  <section class="view" id="view-print">
+    <div class="panel">
+      <div class="panel-head">
+        <div>
+          <h2 class="panel-title">A4 인쇄용 도안 만들기</h2>
+          <p class="panel-sub">고화질 PNG로 저장해서 출력한 뒤 점선을 따라 오리면 돼요.</p>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <span class="control-label">카드 모양 선택</span>
+        <div class="chip-row cardShapeChips">
+          <button class="chip active" data-cardshape="square">정사각 (일자 재단)</button>
+          <button class="chip" data-cardshape="circle">원형 (점선 오리기)</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <span class="control-label">A4 한 장당 카드 수 (추천: 표준 9장)</span>
+        <div class="chip-row" id="perPageChips">
+          <button class="chip" data-per="6">6장 (큼 · 약 8.5cm)</button>
+          <button class="chip active" data-per="9">9장 (표준 · 약 6.2cm)</button>
+          <button class="chip" data-per="12">12장 (미니 · 약 5.8cm)</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <span class="control-label">도안 하단 제목 (선택)</span>
+        <input class="text-input" id="deckTitleInput" type="text" maxlength="32" placeholder="예: 우리 가족 도블 · 2026 크리스마스">
+      </div>
+
+      <div class="control-group">
+        <div class="btn-row">
+          <button class="btn btn-coral" id="btnBuildSheets" type="button">A4 도안 이미지 생성하기</button>
+        </div>
+      </div>
+
+      <div class="note-box">
+        생성된 이미지의 <strong>저장 / 공유</strong> 버튼을 누르면 휴대폰 사진첩이나 카톡/드라이브로 보내 A4 용지로 바로 인쇄할 수 있어요. 정사각 카드는 격자 점선을 따라 자와 커터칼로 한 번에 쭉 자르면 정말 깔끔해요! (인쇄 시 '실제 크기/100%' 또는 '용지에 맞춤' 선택)
+      </div>
+    </div>
+
+    <div class="sheet-preview-list" id="sheetPreviewList"></div>
+  </section>
+</div>
+
+<!-- Crop Modal -->
+<div class="modal-backdrop" id="cropModal" aria-hidden="true">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h3 id="cropTitle">사진 조정 (1번)</h3>
+      <button class="icon-close" id="cropClose" type="button" aria-label="닫기">×</button>
+    </div>
+
+    <div class="crop-stage" id="cropStage">
+      <canvas id="cropCanvas" width="320" height="320"></canvas>
+    </div>
+
+    <div class="slider-row">
+      <span>확대</span>
+      <input type="range" id="cropZoom" min="1" max="3" step="0.02" value="1">
+    </div>
+    <div class="slider-row">
+      <span>좌우</span>
+      <input type="range" id="cropX" min="-1" max="1" step="0.02" value="0">
+    </div>
+    <div class="slider-row">
+      <span>상하</span>
+      <input type="range" id="cropY" min="-1" max="1" step="0.02" value="0">
+    </div>
+
+    <div class="cutout-wrap">
+      <button class="cutout-toggle" id="cutoutToggle" type="button" aria-expanded="true" aria-controls="cutoutPanel">
+        <span>✂️ 배경 제거 (누끼)</span>
+        <span class="chev">▼</span>
+      </button>
+      <div class="cutout-panel" id="cutoutPanel">
+        <div class="engine-badge" id="engineBadge">🤖 실제 AI(ISNet) · 브라우저 안에서 실행 · 사진 외부 전송 없음 · 무료</div>
+        <div class="ai-progress" id="aiProgress" hidden>
+          <div class="ai-progress-track"><div class="ai-progress-fill" id="aiProgressFill"></div></div>
+          <span class="ai-progress-text" id="aiProgressText">AI 모델 준비 중…</span>
+        </div>
+        <button class="btn btn-coral btn-auto-cutout" id="btnAutoCutout" type="button">✨ AI 자동 배경제거</button>
+        <div class="cutout-fallback-row">
+          <button class="link-btn" id="btnClassicCutout" type="button">AI 없이 빠른 영상처리로 대체</button>
+        </div>
+        <p class="cutout-status" id="cutoutStatus">AI 자동 배경제거를 누르거나, 아래 도구로 배경을 직접 지울 수 있어요.</p>
+        <div class="cutout-tools" id="cutoutTools" role="group" aria-label="누끼 도구">
+          <button class="tool-btn active" type="button" data-tool="bg">배경 클릭 제거</button>
+          <button class="tool-btn" type="button" data-tool="keep">객체 선택·살리기</button>
+          <button class="tool-btn" type="button" data-tool="brushErase">브러시 지우기</button>
+          <button class="tool-btn" type="button" data-tool="brushKeep">브러시 복원</button>
+        </div>
+        <div class="cutout-sliders">
+          <label class="slider-row">
+            <span>민감도</span>
+            <input type="range" id="cutTolerance" min="0" max="100" step="1" value="35">
+            <em class="slider-val" id="cutToleranceVal">35</em>
+          </label>
+          <label class="slider-row">
+            <span>외곽선 보호</span>
+            <input type="range" id="cutProtect" min="0" max="100" step="1" value="55">
+            <em class="slider-val" id="cutProtectVal">55</em>
+          </label>
+          <label class="slider-row">
+            <span>경계 다듬기</span>
+            <input type="range" id="cutGrow" min="-4" max="4" step="1" value="0">
+            <em class="slider-val" id="cutGrowVal">0</em>
+          </label>
+          <label class="slider-row">
+            <span>경계 부드럽게</span>
+            <input type="range" id="cutFeather" min="0" max="5" step="0.5" value="0.8">
+            <em class="slider-val" id="cutFeatherVal">0.8</em>
+          </label>
+          <label class="slider-row">
+            <span>브러시 크기</span>
+            <input type="range" id="cutBrush" min="4" max="80" step="2" value="24">
+            <em class="slider-val" id="cutBrushVal">24</em>
+          </label>
+        </div>
+        <div class="cutout-actions">
+          <button class="btn btn-soft" id="btnCutoutUndo" type="button">↩ 실행취소</button>
+          <button class="btn btn-soft" id="btnCutoutRestore" type="button">원본 복원</button>
+          <button class="btn btn-primary" id="btnCutoutSave" type="button">투명 PNG 저장</button>
+        </div>
+        <p class="engine-note" id="engineNote">🤖 <strong>실제 AI 모델</strong>: ISNet(isnet_quint8, 44MB) + ONNX Runtime Web 1.21 WASM(12MB). 처음 누를 때만 약 56MB를 공개 CDN(jsDelivr·img.ly)에서 내려받아 <strong>이 브라우저 안에서</strong> 실행하고, 사진은 어느 외부 서버로도 전송되지 않아요. 인터넷이 없거나 모델을 못 불러오면 내장 9종 영상처리(Flood Fill·연결요소·외곽선 보정·Trimap·RGB Guided Filter·Alpha Matting·Morphology·Gaussian Blur·Max Alpha Union)로 자동 대체되고, 브러시 보정은 어느 결과에도 그대로 쓸 수 있어요.</p>
+      </div>
+    </div>
+
+    <input type="file" id="singleFileInput" accept="image/*" class="hidden-input">
+
+    <div class="btn-row" style="justify-content: space-between; margin-top: 12px;">
+      <button class="btn btn-danger" id="cropDelete" type="button">삭제</button>
+      <div class="btn-row">
+        <button class="btn btn-soft" id="cropReplace" type="button">사진 교체</button>
+        <button class="btn btn-primary" id="cropSave" type="button">적용</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Zoom Card Modal -->
+<div class="modal-backdrop" id="zoomModal" aria-hidden="true">
+  <div class="modal-card" style="text-align: center;">
+    <div class="modal-head">
+      <h3 id="zoomTitle">카드 #1</h3>
+      <button class="icon-close" id="zoomClose" type="button" aria-label="닫기">×</button>
+    </div>
+    <div class="zoom-card-wrap">
+      <canvas id="zoomCanvas" width="700" height="700"></canvas>
+    </div>
+    <div class="btn-row" style="justify-content: center;">
+      <a class="btn btn-primary" id="zoomDownload" download="dobble-card.png" href="#">이 카드 PNG 저장</a>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  // ===== Constants & Built-in fallback symbols (60 distinct cute icons) =====
+  const FALLBACK_EMOJIS = [
+    "🐶","🐱","🐰","🦊","🐻","🐼","🐨","🐯","🦁","🐮",
+    "🐷","🐸","🐵","🐧","🐤","🦄","🐝","🦋","🐢","🐬",
+    "🍎","🍓","🍌","🍉","🍇","🍒","🍑","🍍","🥝","AVOCADO",
+    "🍕","🍔","🍟","🍩","🍪","🍰","🍦","🍿","🥐","🥨",
+    "⚽","🏀","🎈","🎁","🎀","⭐","🌈","🔥","💎","🎵",
+    "🚗","🚀","✈️","🚲","⛵","🌙","☀️","❄️","🍀","👑"
+  ].map(e => e === "AVOCADO" ? "🥑" : e);
+
+  const FALLBACK_COLORS = [
+    "#FFE5E5","#FFF0D9","#FFF9C4","#E2F7E1","#DCF4FF","#E8E4FF",
+    "#FFE4F4","#FDEBD0","#D4EFDF","#D6EAF8","#EBDEF0","#FADBD8"
+  ];
+
+  const RIM_COLORS = [
+    { name: "도블 보라", color: "#5A39B8" },
+    { name: "딥 네이비", color: "#261D4B" },
+    { name: "코랄 레드", color: "#E84A5F" },
+    { name: "민트 그린", color: "#169B78" },
+    { name: "써니 골드", color: "#F5A623" },
+    { name: "하늘 블루", color: "#2D82E6" },
+    { name: "테두리 없음", color: "none" }
+  ];
+
+  const BG_COLORS = [
+    { name: "화이트", color: "#FFFFFF" },
+    { name: "크림", color: "#FFF8E7" },
+    { name: "연보라", color: "#F4F0FF" },
+    { name: "연민트", color: "#EEFAF5" },
+    { name: "연분홍", color: "#FFF0F3" },
+    { name: "연하늘", color: "#EFF7FF" }
+  ];
+
+  const LS_PREFIX = "dobble_v1_";
+  const IDB_NAME = "dobble_photos_db";
+  const IDB_STORE = "photos";
+
+  // >>> BG-ENGINE-BEGIN
+  // =====================================================================
+  // On-device background-removal engine — pure Vanilla JS, no DOM, no network.
+  // 1) Background analysis   : border sampling, sRGB->CIE Lab, deltaE statistics
+  // 2) Flood Fill            : border-connected similar colors removed (+ click seeds)
+  // 3) Connected Components  : object / background regions, speckle removal, pinhole fill
+  // 4) Color Contour Refine  : Sobel edge barrier (white mug on white bg stays intact)
+  // 5) Trimap Generation     : 255 foreground / 0 background / 128 uncertain band
+  // 6) RGB Guided Filter     : box-filter based color guided filter
+  // 7) Alpha Matting         : continuous alpha + edge color decontamination
+  // 8) Morphology            : dilate / erode
+  // 9) Gaussian Blur         : feather
+  // 10) Maximum Alpha Union  : automatic result + include / erase masks
+  // Runs identically on the main thread and inside an inline Blob Web Worker.
+  // =====================================================================
+  function createBgEngine() {
+    "use strict";
+
+    // ---------- color helpers (sRGB -> CIE Lab, D65) ----------
+    const EPS_LAB = 216 / 24389;
+    const KAPPA_LAB = 24389 / 27;
+    const LIN = new Float32Array(256);
+    for (let i = 0; i < 256; i++) {
+      const c = i / 255;
+      LIN[i] = c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+    }
+
+    function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
+    function clamp01(v) { return v < 0 ? 0 : (v > 1 ? 1 : v); }
+    function labF(t) { return t > EPS_LAB ? Math.cbrt(t) : (KAPPA_LAB * t + 16) / 116; }
+
+    function rgbToLab(r, g, b, out) {
+      const R = LIN[r], G = LIN[g], B = LIN[b];
+      const X = (R * 0.4124564 + G * 0.3575761 + B * 0.1804375) / 0.95047;
+      const Y = R * 0.2126729 + G * 0.7151522 + B * 0.0721750;
+      const Z = (R * 0.0193339 + G * 0.1191920 + B * 0.9503041) / 1.08883;
+      const fx = labF(X), fy = labF(Y), fz = labF(Z);
+      out[0] = 116 * fy - 16;
+      out[1] = 500 * (fx - fy);
+      out[2] = 200 * (fy - fz);
+    }
+
+    function toleranceToDelta(t) { return 2 + clamp(Number(t) || 0, 0, 100) / 100 * 38; }
+    function protectionToBarrier(p) {
+      const pf = clamp01((Number(p) || 0) / 100);
+      return pf <= 0 ? Infinity : 2 + 26 * Math.pow(1 - pf, 1.5);
+    }
+
+    function buildLab(d, w, h) {
+      const N = w * h;
+      const L = new Float32Array(N), A = new Float32Array(N), B = new Float32Array(N);
+      const tmp = [0, 0, 0];
+      for (let i = 0, p = 0; i < N; i++, p += 4) {
+        rgbToLab(d[p], d[p + 1], d[p + 2], tmp);
+        L[i] = tmp[0]; A[i] = tmp[1]; B[i] = tmp[2];
+      }
+      return { L, A, B };
+    }
+
+    // Sobel gradient magnitude over Lab (deltaE per pixel)
+    function computeGradient(L, A, B, w, h) {
+      const N = w * h, g = new Float32Array(N);
+      for (let y = 1; y < h - 1; y++) {
+        const r0 = (y - 1) * w, r1 = y * w, r2 = (y + 1) * w;
+        for (let x = 1; x < w - 1; x++) {
+          const a = r0 + x - 1, b = r0 + x, c = r0 + x + 1;
+          const e0 = r1 + x - 1, e1 = r1 + x, e2 = r1 + x + 1;
+          const p0 = r2 + x - 1, p1 = r2 + x, p2 = r2 + x + 1;
+          const gxL = (L[c] - L[a]) + 2 * (L[e2] - L[e0]) + (L[p2] - L[p0]);
+          const gyL = (L[p0] - L[a]) + 2 * (L[p1] - L[b]) + (L[p2] - L[c]);
+          const gxA = (A[c] - A[a]) + 2 * (A[e2] - A[e0]) + (A[p2] - A[p0]);
+          const gyA = (A[p0] - A[a]) + 2 * (A[p1] - A[b]) + (A[p2] - A[c]);
+          const gxB = (B[c] - B[a]) + 2 * (B[e2] - B[e0]) + (B[p2] - B[p0]);
+          const gyB = (B[p0] - B[a]) + 2 * (B[p1] - B[b]) + (B[p2] - B[c]);
+          g[r1 + x] = 0.25 * Math.sqrt(gxL * gxL + gyL * gyL + gxA * gxA + gyA * gyA + gxB * gxB + gyB * gyB);
+        }
+      }
+      for (let x = 0; x < w; x++) {
+        g[x] = g[w + x] || 0;
+        g[(h - 1) * w + x] = g[(h - 2) * w + x] || 0;
+      }
+      for (let y = 0; y < h; y++) {
+        if (!g[y * w]) g[y * w] = g[y * w + 1] || 0;
+        if (!g[y * w + w - 1]) g[y * w + w - 1] = g[y * w + w - 2] || 0;
+      }
+      return g;
+    }
+
+    // ---------- 1) background characteristics ----------
+    function analyzeBackground(img) {
+      const w = img.width, h = img.height, d = img.data;
+      const band = Math.max(2, Math.round(Math.min(w, h) * 0.02));
+      const cap = 2 * band * (w + h) + 16;
+      const samp = new Uint8Array(cap * 3);
+      let n = 0, transparent = 0, total = 0;
+      function add(x, y) {
+        total++;
+        const p = (y * w + x) * 4;
+        if (d[p + 3] < 16) { transparent++; return; }
+        if (n < cap) { samp[n * 3] = d[p]; samp[n * 3 + 1] = d[p + 1]; samp[n * 3 + 2] = d[p + 2]; n++; }
+      }
+      for (let y = 0; y < band && y < h; y++) for (let x = 0; x < w; x++) { add(x, y); add(x, h - 1 - y); }
+      for (let y = band; y < h - band; y++) for (let x = 0; x < band && x < w; x++) { add(x, y); add(w - 1 - x, y); }
+
+      if (n === 0) {
+        return {
+          width: w, height: h, count: 0, total, transparentRatio: total ? transparent / total : 1,
+          alreadyTransparent: true, meanRGB: [0, 0, 0], meanLab: [0, 0, 0],
+          spread: 0, uniformity: 0, std: [0, 0, 0], isPlain: false, borderBand: band
+        };
+      }
+      let sr = 0, sg = 0, sb = 0;
+      for (let i = 0; i < n; i++) { sr += samp[i * 3]; sg += samp[i * 3 + 1]; sb += samp[i * 3 + 2]; }
+      const mr = Math.round(sr / n), mg = Math.round(sg / n), mb = Math.round(sb / n);
+      const meanLab = [0, 0, 0];
+      rgbToLab(mr, mg, mb, meanLab);
+      const tmp = [0, 0, 0];
+      let sumD = 0, inTol = 0, sL = 0, sa = 0, sbv = 0, sL2 = 0, sa2 = 0, sb2 = 0;
+      for (let i = 0; i < n; i++) {
+        rgbToLab(samp[i * 3], samp[i * 3 + 1], samp[i * 3 + 2], tmp);
+        const dL = tmp[0] - meanLab[0], da = tmp[1] - meanLab[1], db = tmp[2] - meanLab[2];
+        const de = Math.sqrt(dL * dL + da * da + db * db);
+        sumD += de;
+        if (de <= 10) inTol++;
+        sL += dL; sa += da; sbv += db;
+        sL2 += dL * dL; sa2 += da * da; sb2 += db * db;
+      }
+      const spread = sumD / n;
+      const uniformity = inTol / n;
+      return {
+        width: w, height: h, count: n, total,
+        transparentRatio: total ? transparent / total : 0,
+        alreadyTransparent: transparent > total * 0.6,
+        meanRGB: [mr, mg, mb],
+        meanLab,
+        spread, uniformity,
+        std: [
+          Math.sqrt(Math.max(0, sL2 / n - (sL / n) * (sL / n))),
+          Math.sqrt(Math.max(0, sa2 / n - (sa / n) * (sa / n))),
+          Math.sqrt(Math.max(0, sb2 / n - (sbv / n) * (sbv / n)))
+        ],
+        isPlain: uniformity >= 0.7 && spread <= 12,
+        borderBand: band
+      };
+    }
+
+    // ---------- shared 4-connected flood fill ----------
+    function floodCore(w, h, seeds, passable) {
+      const N = w * h;
+      const mask = new Uint8Array(N);
+      const queue = new Int32Array(N);
+      let head = 0, tail = 0;
+      for (let s = 0; s < seeds.length; s++) {
+        const p = seeds[s];
+        if (p < 0 || p >= N || mask[p]) continue;
+        if (passable(p, true)) { mask[p] = 1; queue[tail++] = p; }
+      }
+      while (head < tail) {
+        const p = queue[head++];
+        const x = p % w, y = (p / w) | 0;
+        if (x > 0) { const q = p - 1; if (!mask[q] && passable(q, false)) { mask[q] = 1; queue[tail++] = q; } }
+        if (x < w - 1) { const q = p + 1; if (!mask[q] && passable(q, false)) { mask[q] = 1; queue[tail++] = q; } }
+        if (y > 0) { const q = p - w; if (!mask[q] && passable(q, false)) { mask[q] = 1; queue[tail++] = q; } }
+        if (y < h - 1) { const q = p + w; if (!mask[q] && passable(q, false)) { mask[q] = 1; queue[tail++] = q; } }
+      }
+      return { mask, count: tail };
+    }
+
+    function borderSeeds(w, h) {
+      const seeds = [];
+      for (let x = 0; x < w; x++) { seeds.push(x); seeds.push((h - 1) * w + x); }
+      for (let y = 1; y < h - 1; y++) { seeds.push(y * w); seeds.push(y * w + w - 1); }
+      return seeds;
+    }
+
+    // ---------- connected components (4-connected) ----------
+    function labelComponents(mask, w, h) {
+      const N = w * h;
+      const labels = new Int32Array(N).fill(-1);
+      const queue = new Int32Array(N);
+      const order = new Int32Array(N);
+      const sizes = [];
+      const touches = [];
+      const offsets = [0];
+      let count = 0, ordPos = 0;
+      for (let i = 0; i < N; i++) {
+        if (!mask[i] || labels[i] !== -1) continue;
+        const lab = count++;
+        let head = 0, tail = 0, touch = 0;
+        labels[i] = lab; queue[tail++] = i;
+        while (head < tail) {
+          const p = queue[head++];
+          order[ordPos++] = p;
+          const x = p % w, y = (p / w) | 0;
+          if (x === 0 || y === 0 || x === w - 1 || y === h - 1) touch = 1;
+          if (x > 0) { const q = p - 1; if (mask[q] && labels[q] === -1) { labels[q] = lab; queue[tail++] = q; } }
+          if (x < w - 1) { const q = p + 1; if (mask[q] && labels[q] === -1) { labels[q] = lab; queue[tail++] = q; } }
+          if (y > 0) { const q = p - w; if (mask[q] && labels[q] === -1) { labels[q] = lab; queue[tail++] = q; } }
+          if (y < h - 1) { const q = p + w; if (mask[q] && labels[q] === -1) { labels[q] = lab; queue[tail++] = q; } }
+        }
+        sizes.push(tail);
+        touches.push(touch);
+        offsets.push(ordPos);
+      }
+      return { labels, count, sizes, touches, order, offsets };
+    }
+
+    // 3x3 binary erosion (edge clamp). returns Uint8Array 0/1
+    function erode3x3(mask, w, h) {
+      const out = new Uint8Array(w * h);
+      for (let y = 0; y < h; y++) {
+        const y0 = y > 0 ? y - 1 : 0, y1 = y < h - 1 ? y + 1 : h - 1;
+        const r0 = y0 * w, r1 = y * w, r2 = y1 * w;
+        for (let x = 0; x < w; x++) {
+          const x0 = x > 0 ? x - 1 : 0, x1 = x < w - 1 ? x + 1 : w - 1;
+          if (mask[r0 + x0] && mask[r0 + x] && mask[r0 + x1] &&
+              mask[r1 + x0] && mask[r1 + x] && mask[r1 + x1] &&
+              mask[r2 + x0] && mask[r2 + x] && mask[r2 + x1]) {
+            out[r1 + x] = 1;
+          }
+        }
+      }
+      return out;
+    }
+
+    // ---------- 5) trimap ----------
+    function buildTrimap(fg, w, h) {
+      const N = w * h;
+      const defFg = erode3x3(fg, w, h);
+      const inv = new Uint8Array(N);
+      for (let i = 0; i < N; i++) inv[i] = fg[i] ? 0 : 1;
+      const defBg = erode3x3(inv, w, h);
+      const trimap = new Uint8Array(N);
+      let nFg = 0, nBg = 0, nBand = 0;
+      for (let i = 0; i < N; i++) {
+        if (defFg[i]) { trimap[i] = 255; nFg++; }
+        else if (defBg[i]) { trimap[i] = 0; nBg++; }
+        else { trimap[i] = 128; nBand++; }
+      }
+      return { trimap, defFg, defBg, nFg, nBg, nBand };
+    }
+
+    // ---------- box filter (O(N), rolling sums, edge clamp) ----------
+    function boxFilter(src, w, h, r) {
+      r = Math.max(1, Math.round(r));
+      const win = 2 * r + 1, inv = 1 / win;
+      const N = w * h;
+      const tmp = new Float32Array(N);
+      const out = new Float32Array(N);
+      for (let y = 0; y < h; y++) {
+        const row = y * w;
+        let sum = 0;
+        for (let k = -r; k <= r; k++) sum += src[row + (k < 0 ? 0 : (k >= w ? w - 1 : k))];
+        for (let x = 0; x < w; x++) {
+          tmp[row + x] = sum * inv;
+          const add = x + r + 1, rem = x - r;
+          sum += src[row + (add >= w ? w - 1 : add)] - src[row + (rem < 0 ? 0 : rem)];
+        }
+      }
+      for (let x = 0; x < w; x++) {
+        let sum = 0;
+        for (let k = -r; k <= r; k++) sum += tmp[(k < 0 ? 0 : (k >= h ? h - 1 : k)) * w + x];
+        for (let y = 0; y < h; y++) {
+          out[y * w + x] = sum * inv;
+          const add = y + r + 1, rem = y - r;
+          sum += tmp[(add >= h ? h - 1 : add) * w + x] - tmp[(rem < 0 ? 0 : rem) * w + x];
+        }
+      }
+      return out;
+    }
+
+    // ---------- 6) RGB guided filter (He, Sun, Tang 2013) ----------
+    function guidedFilterColor(Ir, Ig, Ib, p, w, h, r, eps) {
+      const N = w * h;
+      const mIr = boxFilter(Ir, w, h, r), mIg = boxFilter(Ig, w, h, r), mIb = boxFilter(Ib, w, h, r);
+      const mp = boxFilter(p, w, h, r);
+      const tmp = new Float32Array(N);
+      const cIrr = (() => { for (let i = 0; i < N; i++) tmp[i] = Ir[i] * Ir[i]; return boxFilter(tmp, w, h, r); })();
+      const cIrg = (() => { for (let i = 0; i < N; i++) tmp[i] = Ir[i] * Ig[i]; return boxFilter(tmp, w, h, r); })();
+      const cIrb = (() => { for (let i = 0; i < N; i++) tmp[i] = Ir[i] * Ib[i]; return boxFilter(tmp, w, h, r); })();
+      const cIgg = (() => { for (let i = 0; i < N; i++) tmp[i] = Ig[i] * Ig[i]; return boxFilter(tmp, w, h, r); })();
+      const cIgb = (() => { for (let i = 0; i < N; i++) tmp[i] = Ig[i] * Ib[i]; return boxFilter(tmp, w, h, r); })();
+      const cIbb = (() => { for (let i = 0; i < N; i++) tmp[i] = Ib[i] * Ib[i]; return boxFilter(tmp, w, h, r); })();
+      const cIrp = (() => { for (let i = 0; i < N; i++) tmp[i] = Ir[i] * p[i]; return boxFilter(tmp, w, h, r); })();
+      const cIgp = (() => { for (let i = 0; i < N; i++) tmp[i] = Ig[i] * p[i]; return boxFilter(tmp, w, h, r); })();
+      const cIbp = (() => { for (let i = 0; i < N; i++) tmp[i] = Ib[i] * p[i]; return boxFilter(tmp, w, h, r); })();
+
+      const ar = new Float32Array(N), ag = new Float32Array(N), ab = new Float32Array(N), b = new Float32Array(N);
+      for (let i = 0; i < N; i++) {
+        const vr = cIrr[i] - mIr[i] * mIr[i];
+        const vg = cIgg[i] - mIg[i] * mIg[i];
+        const vb = cIbb[i] - mIb[i] * mIb[i];
+        const crg = cIrg[i] - mIr[i] * mIg[i];
+        const crb = cIrb[i] - mIr[i] * mIb[i];
+        const cgb = cIgb[i] - mIg[i] * mIb[i];
+        const crp = cIrp[i] - mIr[i] * mp[i];
+        const cgp = cIgp[i] - mIg[i] * mp[i];
+        const cbp = cIbp[i] - mIb[i] * mp[i];
+        const a00 = vr + eps, a01 = crg, a02 = crb, a11 = vg + eps, a12 = cgb, a22 = vb + eps;
+        const c00 = a11 * a22 - a12 * a12;
+        const c01 = a02 * a12 - a01 * a22;
+        const c02 = a01 * a12 - a02 * a11;
+        const det = a00 * c00 + a01 * c01 + a02 * c02;
+        if (Math.abs(det) < 1e-12) {
+          ar[i] = 0; ag[i] = 0; ab[i] = 0; b[i] = mp[i];
+        } else {
+          const inv = 1 / det;
+          const c11 = a00 * a22 - a02 * a02;
+          const c12 = a02 * a01 - a00 * a12;
+          const c22 = a00 * a11 - a01 * a01;
+          ar[i] = (c00 * crp + c01 * cgp + c02 * cbp) * inv;
+          ag[i] = (c01 * crp + c11 * cgp + c12 * cbp) * inv;
+          ab[i] = (c02 * crp + c12 * cgp + c22 * cbp) * inv;
+          b[i] = mp[i] - ar[i] * mIr[i] - ag[i] * mIg[i] - ab[i] * mIb[i];
+        }
+      }
+      const mar = boxFilter(ar, w, h, r), mag = boxFilter(ag, w, h, r), mab = boxFilter(ab, w, h, r);
+      const mb = boxFilter(b, w, h, r);
+      const q = new Float32Array(N);
+      for (let i = 0; i < N; i++) q[i] = mar[i] * Ir[i] + mag[i] * Ig[i] + mab[i] * Ib[i] + mb[i];
+      return q;
+    }
+
+    // masked box mean of RGBA colors (0..255)
+    function maskedColorMean(rgba, mask, w, h, r) {
+      const N = w * h;
+      const m = new Float32Array(N), sr = new Float32Array(N), sg = new Float32Array(N), sb = new Float32Array(N);
+      for (let i = 0; i < N; i++) {
+        const k = mask[i];
+        m[i] = k;
+        if (k) { const p = i * 4; sr[i] = rgba[p]; sg[i] = rgba[p + 1]; sb[i] = rgba[p + 2]; }
+      }
+      return {
+        cnt: boxFilter(m, w, h, r),
+        r: boxFilter(sr, w, h, r),
+        g: boxFilter(sg, w, h, r),
+        b: boxFilter(sb, w, h, r)
+      };
+    }
+
+    // ---------- 7) alpha matting + color decontamination ----------
+    function matteAndDecontaminate(rgba, q, trimap, defFg, defBg, w, h, mr) {
+      const N = w * h;
+      const fMask = new Float32Array(N), bMask = new Float32Array(N);
+      for (let i = 0; i < N; i++) { fMask[i] = defFg[i] ? 1 : 0; bMask[i] = defBg[i] ? 1 : 0; }
+      const bf = maskedColorMean(rgba, fMask, w, h, mr);
+      const bb = maskedColorMean(rgba, bMask, w, h, mr);
+      const alpha = new Float32Array(N);
+      const out = new Uint8ClampedArray(rgba);
+      let bandCount = 0;
+      for (let i = 0; i < N; i++) {
+        const oa = rgba[i * 4 + 3];
+        if (oa < 16) { alpha[i] = 0; out[i * 4 + 3] = 0; continue; }
+        const t = trimap[i];
+        if (t === 255) { alpha[i] = 1; continue; }
+        if (t === 0) { alpha[i] = 0; out[i * 4 + 3] = 0; continue; }
+        bandCount++;
+        const qv = clamp01(q[i]);
+        const ag = clamp01((qv - 0.12) / 0.76);
+        const fc = bf.cnt[i], bc = bb.cnt[i];
+        let a = ag;
+        const r = rgba[i * 4], g = rgba[i * 4 + 1], bl = rgba[i * 4 + 2];
+        if (fc > 0.04 && bc > 0.04) {
+          const Fr = bf.r[i] / fc, Fg = bf.g[i] / fc, Fb = bf.b[i] / fc;
+          const Br = bb.r[i] / bc, Bg = bb.g[i] / bc, Bb = bb.b[i] / bc;
+          const dR = Fr - Br, dG = Fg - Bg, dB = Fb - Bb;
+          const dd = dR * dR + dG * dG + dB * dB;
+          if (dd > 100) {
+            const ap = clamp01(((r - Br) * dR + (g - Bg) * dG + (bl - Bb) * dB) / dd);
+            a = 0.5 * ag + 0.5 * ap;
+          }
+          a = clamp01(a);
+          if (a < 0.03) a = 0;
+          else if (a > 0.97) a = 1;
+          alpha[i] = a;
+          if (a > 0 && a < 1) {
+            // color decontamination: undo the old background mixed into edge pixels
+            const sr = clamp((r - (1 - a) * Br) / a, 0, 255);
+            const sg = clamp((g - (1 - a) * Bg) / a, 0, 255);
+            const sb = clamp((bl - (1 - a) * Bb) / a, 0, 255);
+            const w1 = a;
+            out[i * 4] = Math.round(sr * w1 + Fr * (1 - w1));
+            out[i * 4 + 1] = Math.round(sg * w1 + Fg * (1 - w1));
+            out[i * 4 + 2] = Math.round(sb * w1 + Fb * (1 - w1));
+          } else if (a === 0) {
+            out[i * 4 + 3] = 0;
+          }
+        } else {
+          a = clamp01(ag);
+          if (a < 0.03) a = 0;
+          alpha[i] = a;
+          if (a === 0) out[i * 4 + 3] = 0;
+        }
+      }
+      return { alpha, rgba: out, bandCount };
+    }
+
+    // ---------- 8) morphology (grayscale min/max over a disk) ----------
+    function morphAlpha(a, w, h, r) {
+      r = Math.round(r);
+      if (!r) return a;
+      const rad = Math.abs(r), dilate = r > 0;
+      const offs = [];
+      for (let dy = -rad; dy <= rad; dy++) {
+        for (let dx = -rad; dx <= rad; dx++) {
+          if (dx * dx + dy * dy <= rad * rad + 1) offs.push(dx, dy);
+        }
+      }
+      const out = new Float32Array(w * h);
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          let best = dilate ? 0 : 1;
+          for (let k = 0; k < offs.length; k += 2) {
+            let xx = x + offs[k], yy = y + offs[k + 1];
+            if (xx < 0) xx = 0; else if (xx >= w) xx = w - 1;
+            if (yy < 0) yy = 0; else if (yy >= h) yy = h - 1;
+            const v = a[yy * w + xx];
+            if (dilate) { if (v > best) best = v; } else { if (v < best) best = v; }
+          }
+          out[y * w + x] = best;
+        }
+      }
+      return out;
+    }
+
+    // ---------- 9) gaussian blur (separable) ----------
+    function gaussAlpha(a, w, h, sigma) {
+      if (!(sigma > 0.05)) return a;
+      const rad = Math.max(1, Math.ceil(sigma * 3));
+      const k = new Float32Array(2 * rad + 1);
+      let sum = 0;
+      for (let i = -rad; i <= rad; i++) { const v = Math.exp(-(i * i) / (2 * sigma * sigma)); k[i + rad] = v; sum += v; }
+      for (let i = 0; i < k.length; i++) k[i] /= sum;
+      const N = w * h;
+      const tmp = new Float32Array(N), out = new Float32Array(N);
+      for (let y = 0; y < h; y++) {
+        const row = y * w;
+        for (let x = 0; x < w; x++) {
+          let s = 0;
+          for (let i = -rad; i <= rad; i++) {
+            let xx = x + i; if (xx < 0) xx = 0; else if (xx >= w) xx = w - 1;
+            s += a[row + xx] * k[i + rad];
+          }
+          tmp[row + x] = s;
+        }
+      }
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          let s = 0;
+          for (let i = -rad; i <= rad; i++) {
+            let yy = y + i; if (yy < 0) yy = 0; else if (yy >= h) yy = h - 1;
+            s += tmp[yy * w + x] * k[i + rad];
+          }
+          out[y * w + x] = s;
+        }
+      }
+      return out;
+    }
+
+    // ---------- post process (morphology -> gaussian feather) ----------
+    function postProcessAlpha(alpha, w, h, opts) {
+      opts = opts || {};
+      const grow = Math.round(Number(opts.grow) || 0);
+      const feather = Number(opts.feather) || 0;
+      const N = w * h;
+      let a = new Float32Array(N);
+      for (let i = 0; i < N; i++) a[i] = alpha[i] / 255;
+      if (grow) a = morphAlpha(a, w, h, grow);
+      if (feather > 0.05) a = gaussAlpha(a, w, h, feather);
+      const out = new Uint8ClampedArray(N);
+      for (let i = 0; i < N; i++) out[i] = Math.round(clamp01(a[i]) * 255);
+      return out;
+    }
+
+    // ---------- 10) maximum alpha union ----------
+    function maxAlphaUnion(baseAlpha, includeMask) {
+      const N = baseAlpha.length;
+      const out = new Uint8ClampedArray(N);
+      for (let i = 0; i < N; i++) {
+        const a = baseAlpha[i], b = includeMask[i];
+        out[i] = b > a ? b : a;
+      }
+      return out;
+    }
+
+    // ---------- automatic pipeline (1 -> 9 -> 10 inputs) ----------
+    function computeAutoCutout(img, opts) {
+      opts = opts || {};
+      const w = img.width, h = img.height, d = img.data, N = w * h;
+      const tolerance = opts.tolerance == null ? 35 : Number(opts.tolerance);
+      const protect = opts.protect == null ? 55 : Number(opts.protect);
+      const grow = Math.round(Number(opts.grow) || 0);
+      const feather = Number(opts.feather) || 0;
+      const eps = opts.eps == null ? 0.0012 : Number(opts.eps);
+      const radius = opts.radius || Math.max(2, Math.round(Math.min(w, h) * 0.007));
+      const tol = toleranceToDelta(tolerance);
+      const pf = clamp01(protect / 100);
+      const barrier = protectionToBarrier(protect);
+
+      // 1) background characteristics
+      const analysis = analyzeBackground(img);
+
+      // Lab + Sobel gradient maps
+      const lab = buildLab(d, w, h);
+      const grad = computeGradient(lab.L, lab.A, lab.B, w, h);
+      const refL = analysis.meanLab[0], refA = analysis.meanLab[1], refB = analysis.meanLab[2];
+
+      // 2) + 4) flood fill from border with contour barrier
+      function passable(p) {
+        if (d[p * 4 + 3] < 16) return true;
+        const g = grad[p];
+        if (g > barrier) return false;
+        let te = tol;
+        if (pf > 0) te = tol * (1 - 0.35 * pf * Math.min(1, g / 12));
+        const dL = lab.L[p] - refL, da = lab.A[p] - refA, db = lab.B[p] - refB;
+        return dL * dL + da * da + db * db <= te * te;
+      }
+      const flood = floodCore(w, h, borderSeeds(w, h), passable);
+      const bgMask = flood.mask;
+      let bgCount = flood.count;
+
+      // 3) connected components: foreground objects + speckles
+      //    A speckle can carry a 1px halo from the contour barrier, so judge it by
+      //    its eroded core as well as its raw area.
+      const fg = new Uint8Array(N);
+      for (let i = 0; i < N; i++) fg[i] = bgMask[i] ? 0 : 1;
+      const fgCore = erode3x3(fg, w, h);
+      const speckleMin = Math.max(12, Math.round(N * 0.0005));
+      const coreMin = Math.max(16, Math.round(N * 0.0004));
+      let removedSpeckles = 0, fgComps = 0, mainArea = 0, mainLabel = -1, mainCx = 0, mainCy = 0;
+      {
+        const cc = labelComponents(fg, w, h);
+        fgComps = cc.count;
+        let coreCount = new Int32Array(cc.count);
+        for (let k = 0; k < cc.count; k++) {
+          let c = 0;
+          for (let o = cc.offsets[k]; o < cc.offsets[k + 1]; o++) if (fgCore[cc.order[o]]) c++;
+          coreCount[k] = c;
+        }
+        for (let k = 0; k < cc.count; k++) {
+          if (cc.sizes[k] > mainArea) { mainArea = cc.sizes[k]; mainLabel = k; }
+          if (cc.sizes[k] < speckleMin || coreCount[k] < coreMin) {
+            for (let o = cc.offsets[k]; o < cc.offsets[k + 1]; o++) fg[cc.order[o]] = 0;
+            removedSpeckles++;
+          }
+        }
+        if (mainLabel >= 0 && coreCount[mainLabel] >= coreMin) {
+          let sx = 0, sy = 0, cnt = 0;
+          for (let o = cc.offsets[mainLabel]; o < cc.offsets[mainLabel + 1]; o++) {
+            const p = cc.order[o];
+            sx += p % w; sy += (p / w) | 0; cnt++;
+          }
+          if (cnt) { mainCx = sx / cnt; mainCy = sy / cnt; }
+        }
+      }
+      // pinhole fill: tiny enclosed background islands return to foreground
+      let holesFilled = 0;
+      {
+        const nbg = new Uint8Array(N);
+        for (let i = 0; i < N; i++) nbg[i] = fg[i] ? 0 : 1;
+        const cc = labelComponents(nbg, w, h);
+        for (let k = 0; k < cc.count; k++) {
+          if (!cc.touches[k] && cc.sizes[k] < speckleMin) {
+            for (let o = cc.offsets[k]; o < cc.offsets[k + 1]; o++) fg[cc.order[o]] = 1;
+            holesFilled++;
+          }
+        }
+      }
+      // pixels that were already transparent stay background
+      let fgCount = 0;
+      for (let i = 0; i < N; i++) {
+        if (d[i * 4 + 3] < 16) fg[i] = 0;
+        if (fg[i]) fgCount++;
+      }
+
+      // 5) trimap
+      const tp = buildTrimap(fg, w, h);
+
+      // 6) RGB guided filter (original RGB is the guide image)
+      const Ir = new Float32Array(N), Ig = new Float32Array(N), Ib = new Float32Array(N), pv = new Float32Array(N);
+      for (let i = 0, p = 0; i < N; i++, p += 4) {
+        Ir[i] = d[p] / 255; Ig[i] = d[p + 1] / 255; Ib[i] = d[p + 2] / 255;
+        pv[i] = tp.trimap[i] === 255 ? 1 : (tp.trimap[i] === 0 ? 0 : 0.5);
+      }
+      const q = guidedFilterColor(Ir, Ig, Ib, pv, w, h, radius, eps);
+      let qMin = Infinity, qMax = -Infinity;
+      for (let i = 0; i < N; i++) { if (q[i] < qMin) qMin = q[i]; if (q[i] > qMax) qMax = q[i]; }
+
+      // 7) alpha matting + color decontamination
+      const mt = matteAndDecontaminate(d, q, tp.trimap, tp.defFg, tp.defBg, w, h, radius + 2);
+      let fa = mt.alpha;
+
+      // 8) morphology  9) gaussian blur
+      if (grow) fa = morphAlpha(fa, w, h, grow);
+      if (feather > 0.05) fa = gaussAlpha(fa, w, h, feather);
+
+      const alphaOut = new Uint8ClampedArray(N);
+      const rgbaOut = mt.rgba;
+      let semi = 0;
+      for (let i = 0; i < N; i++) {
+        let av = clamp01(fa[i]);
+        if (d[i * 4 + 3] < 16) av = 0;
+        const b = Math.round(av * 255);
+        alphaOut[i] = b;
+        rgbaOut[i * 4 + 3] = b;
+        if (b > 0 && b < 255) semi++;
+      }
+
+      return {
+        width: w, height: h,
+        alpha: alphaOut,
+        rgba: rgbaOut,
+        stats: {
+          analysis,
+          toleranceDelta: tol,
+          barrier: barrier === Infinity ? null : barrier,
+          guidedRadius: radius,
+          guidedRange: [qMin === Infinity ? 0 : qMin, qMax === -Infinity ? 0 : qMax],
+          fgRatio: fgCount / N,
+          bgRatio: bgCount / N,
+          fgComponents: fgComps,
+          removedSpeckles,
+          holesFilled,
+          speckleMin,
+          mainObject: { area: mainArea, ratio: mainArea / N, cx: mainCx, cy: mainCy },
+          trimap: { fg: tp.nFg, bg: tp.nBg, band: tp.nBand },
+          bandMatched: mt.bandCount,
+          semiTransparent: semi
+        },
+        trimap: opts.returnTrimap ? tp.trimap : undefined,
+        guided: opts.returnTrimap ? q : undefined
+      };
+    }
+
+    // ---------- click flood fill (배경 클릭 제거 / 객체 살리기) ----------
+    function clickRegion(img, sx, sy, opts) {
+      opts = opts || {};
+      const w = img.width, h = img.height, d = img.data, N = w * h;
+      const x0 = clamp(Math.round(sx), 0, w - 1), y0 = clamp(Math.round(sy), 0, h - 1);
+      const seed = y0 * w + x0;
+      const tolerance = opts.tolerance == null ? 35 : Number(opts.tolerance);
+      const protect = opts.protect == null ? 55 : Number(opts.protect);
+      const tol = toleranceToDelta(tolerance);
+      const pf = clamp01(protect / 100);
+      const barrier = protectionToBarrier(protect);
+
+      const lab = buildLab(d, w, h);
+      const grad = computeGradient(lab.L, lab.A, lab.B, w, h);
+      const seedTransparent = d[seed * 4 + 3] < 16;
+
+      // reference color = mean Lab of opaque pixels in the 3x3 around the seed
+      let refL = lab.L[seed], refA = lab.A[seed], refB = lab.B[seed];
+      if (!seedTransparent) {
+        let sL = 0, sA = 0, sB = 0, c = 0;
+        for (let dy = -1; dy <= 1; dy++) {
+          const yy = y0 + dy; if (yy < 0 || yy >= h) continue;
+          for (let dx = -1; dx <= 1; dx++) {
+            const xx = x0 + dx; if (xx < 0 || xx >= w) continue;
+            const p = yy * w + xx;
+            if (d[p * 4 + 3] < 16) continue;
+            sL += lab.L[p]; sA += lab.A[p]; sB += lab.B[p]; c++;
+          }
+        }
+        if (c > 0) { refL = sL / c; refA = sA / c; refB = sB / c; }
+      }
+
+      function passable(p) {
+        if (p === seed) return true;
+        if (seedTransparent) return d[p * 4 + 3] < 16;
+        if (d[p * 4 + 3] < 16) return false;
+        const g = grad[p];
+        if (g > barrier) return false;
+        let te = tol;
+        if (pf > 0) te = tol * (1 - 0.35 * pf * Math.min(1, g / 12));
+        const dL = lab.L[p] - refL, da = lab.A[p] - refA, db = lab.B[p] - refB;
+        return dL * dL + da * da + db * db <= te * te;
+      }
+      const flood = floodCore(w, h, [seed], passable);
+      const mask = new Uint8Array(N);
+      for (let i = 0; i < N; i++) mask[i] = flood.mask[i] ? 255 : 0;
+      return { mask, count: flood.count };
+    }
+
+    return {
+      rgbToLab, toleranceToDelta, protectionToBarrier,
+      analyzeBackground, buildLab, computeGradient,
+      labelComponents, buildTrimap, boxFilter, guidedFilterColor,
+      morphAlpha, gaussAlpha, postProcessAlpha, maxAlphaUnion,
+      computeAutoCutout, clickRegion, floodCore, borderSeeds
+    };
+  }
+  // <<< BG-ENGINE-END
+
+  // ===== State =====
+  let state = {
+    n: 3, // prime order: 2, 3, 5, 7
+    cardShape: "square", // square | circle
+    rim: "#5A39B8",
+    cardBg: "#FFFFFF",
+    shape: "circle", // circle | rounded | sticker
+    mode: "classic", // classic | neat
+    seed: 20261225,
+    perPage: 9,
+    title: "",
+    bestTime: null
+  };
+
+  // photos[i] = { dataUrl, zoom, offsetX, offsetY } (in-memory + IndexedDB)
+  let photos = {};
+  let imageCache = {}; // index -> HTMLImageElement
+  let deck = [];
+  let cardLayouts = []; // per card: [{ symIdx, x, y, r, rot }]
+
+  // Game state
+  let gamePair = [0, 1];
+  let gameScore = 0;
+  let gameStart = 0;
+  let gameTimer = null;
+  let gameLocked = false;
+  let gameHitRegionsA = [];
+  let gameHitRegionsB = [];
+
+  // Crop modal state
+  let editingIdx = null;
+  let editingRawDataUrl = null;
+  let editingImg = null;
+
+  // ===== Helpers =====
+  function $(id) { return document.getElementById(id); }
+
+  function showToast(msg) {
+    const t = $("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(showToast._timer);
+    showToast._timer = setTimeout(() => t.classList.remove("show"), 2100);
+  }
+
+  function saveSetting(key, val) {
+    try {
+      localStorage.setItem(LS_PREFIX + key, JSON.stringify(val));
+    } catch (e) {}
+  }
+
+  function loadSettings() {
+    Object.keys(state).forEach(k => {
+      try {
+        const raw = localStorage.getItem(LS_PREFIX + k);
+        if (raw !== null) state[k] = JSON.parse(raw);
+      } catch (e) {}
+    });
+  }
+
+  // ===== IndexedDB for Photos (keeps device storage safe & fast) =====
+  function openDB() {
+    return new Promise((resolve, reject) => {
+      if (!window.indexedDB) { resolve(null); return; }
+      const req = indexedDB.open(IDB_NAME, 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(IDB_STORE)) {
+          db.createObjectStore(IDB_STORE);
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => resolve(null);
+    });
+  }
+
+  async function savePhotoDB(idx, item) {
+    try {
+      const db = await openDB();
+      if (!db) return;
+      const tx = db.transaction(IDB_STORE, "readwrite");
+      if (item === null) tx.objectStore(IDB_STORE).delete(String(idx));
+      else tx.objectStore(IDB_STORE).put(item, String(idx));
+    } catch (e) {}
+  }
+
+  async function clearPhotosDB() {
+    try {
+      const db = await openDB();
+      if (!db) return;
+      const tx = db.transaction(IDB_STORE, "readwrite");
+      tx.objectStore(IDB_STORE).clear();
+    } catch (e) {}
+  }
+
+  async function loadPhotosDB() {
+    try {
+      const db = await openDB();
+      if (!db) return;
+      await new Promise(resolve => {
+        const tx = db.transaction(IDB_STORE, "readonly");
+        const store = tx.objectStore(IDB_STORE);
+        const req = store.openCursor();
+        req.onsuccess = e => {
+          const cur = e.target.result;
+          if (cur) {
+            const idx = Number(cur.key);
+            if (!Number.isNaN(idx) && cur.value && cur.value.dataUrl) {
+              photos[idx] = cur.value;
+            }
+            cur.continue();
+          } else {
+            resolve();
+          }
+        };
+        req.onerror = () => resolve();
+      });
+    } catch (e) {}
+  }
+
+  function loadImageFromUrl(url) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = reject;
+      img.src = url;
+    });
+  }
+
+  function quickHash(str) {
+    let h = 2166136261;
+    for (let i = 0; i < str.length; i += 7) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return (h >>> 0).toString(36);
+  }
+
+  async function rebuildImageCache() {
+    const keys = Object.keys(photos);
+    for (const k of keys) {
+      const p = photos[k];
+      if (!p) continue;
+      const srcKey = p.dataUrl.length + ":" + quickHash(p.dataUrl);
+      if (!imageCache[k] || imageCache[k]._srcKey !== srcKey) {
+        try {
+          const img = await loadImageFromUrl(p.dataUrl);
+          img._srcKey = srcKey;
+          imageCache[k] = img;
+        } catch (e) {}
+      }
+    }
+  }
+
+  // Resizes a picked photo onto a canvas and encodes it.
+  //  - photos WITHOUT transparency -> JPEG (small)
+  //  - PNG / any image that contains transparent pixels -> PNG (alpha kept!)
+  function compressImageFile(file, maxSize = 420) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const img = new Image();
+        img.onload = () => {
+          const ratio = Math.min(1, maxSize / Math.max(img.width, img.height));
+          const c = document.createElement("canvas");
+          c.width = Math.max(1, Math.round(img.width * ratio));
+          c.height = Math.max(1, Math.round(img.height * ratio));
+          const ctx = c.getContext("2d", { willReadFrequently: true });
+          ctx.clearRect(0, 0, c.width, c.height);
+          ctx.drawImage(img, 0, 0, c.width, c.height);
+          let hasAlpha = false;
+          try {
+            const d = ctx.getImageData(0, 0, c.width, c.height).data;
+            for (let i = 3; i < d.length; i += 4) { if (d[i] < 250) { hasAlpha = true; break; } }
+          } catch (e) {}
+          if (hasAlpha) resolve({ dataUrl: c.toDataURL("image/png"), hasAlpha: true });
+          else resolve({ dataUrl: c.toDataURL("image/jpeg", 0.86), hasAlpha: false });
+        };
+        img.onerror = reject;
+        img.src = ev.target.result;
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  }
+
+  // ===== Projective Plane Dobble Generator =====
+  function generateDobbleDeck(n) {
+    const cards = [];
+    // Card 0
+    const first = [];
+    for (let i = 0; i <= n; i++) first.push(i);
+    cards.push(first);
+
+    // Next n cards
+    for (let j = 0; j < n; j++) {
+      const card = [0];
+      for (let k = 0; k < n; k++) {
+        card.push(n + 1 + n * j + k);
+      }
+      cards.push(card);
+    }
+
+    // Remaining n*n cards
+    for (let i = 0; i < n; i++) {
+      for (let j = 0; j < n; j++) {
+        const card = [i + 1];
+        for (let k = 0; k < n; k++) {
+          card.push(n + 1 + n * k + ((i * k + j) % n));
+        }
+        cards.push(card);
+      }
+    }
+    return cards;
+  }
+
+  function verifyDeck(cards) {
+    let pairs = 0;
+    for (let a = 0; a < cards.length; a++) {
+      const setA = new Set(cards[a]);
+      for (let b = a + 1; b < cards.length; b++) {
+        pairs++;
+        let common = 0;
+        for (const s of cards[b]) if (setA.has(s)) common++;
+        if (common !== 1) return { ok: false, pairs, bad: [a, b, common] };
+      }
+    }
+    return { ok: true, pairs };
+  }
+
+  // Seeded PRNG (mulberry32)
+  function mulberry32(a) {
+    return function() {
+      let t = a += 0x6D2B79F5;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  // Compute non-overlapping positions inside unit circle (radius = 1)
+  function computeCardLayout(symbols, mode, rand) {
+    const count = symbols.length;
+    const shuffled = symbols.slice();
+    for (let i = shuffled.length - 1; i > 0; i--) {
+      const j = Math.floor(rand() * (i + 1));
+      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    }
+
+    if (mode === "neat") {
+      // Neat, upright, balanced positions
+      const out = [];
+      if (count === 3) {
+        const r = 0.34;
+        for (let i = 0; i < 3; i++) {
+          const ang = -Math.PI / 2 + (i * 2 * Math.PI) / 3;
+          out.push({ symIdx: shuffled[i], x: Math.cos(ang) * 0.44, y: Math.sin(ang) * 0.44, r, rot: 0 });
+        }
+      } else if (count === 4) {
+        const r = 0.30;
+        for (let i = 0; i < 4; i++) {
+          const ang = -Math.PI / 4 + (i * 2 * Math.PI) / 4;
+          out.push({ symIdx: shuffled[i], x: Math.cos(ang) * 0.48, y: Math.sin(ang) * 0.48, r, rot: 0 });
+        }
+      } else if (count === 6) {
+        // 1 center + 5 ring
+        out.push({ symIdx: shuffled[0], x: 0, y: 0, r: 0.24, rot: 0 });
+        for (let i = 0; i < 5; i++) {
+          const ang = -Math.PI / 2 + (i * 2 * Math.PI) / 5;
+          out.push({ symIdx: shuffled[i + 1], x: Math.cos(ang) * 0.56, y: Math.sin(ang) * 0.56, r: 0.24, rot: 0 });
+        }
+      } else {
+        // 8: 1 center + 7 ring
+        out.push({ symIdx: shuffled[0], x: 0, y: 0, r: 0.21, rot: 0 });
+        for (let i = 0; i < 7; i++) {
+          const ang = -Math.PI / 2 + (i * 2 * Math.PI) / 7;
+          out.push({ symIdx: shuffled[i + 1], x: Math.cos(ang) * 0.61, y: Math.sin(ang) * 0.61, r: 0.20, rot: 0 });
+        }
+      }
+      return out;
+    }
+
+    // Classic playful Dobble layout: varied sizes & rotations, zero overlap
+    const isSquare = state.cardShape === "square";
+    const baseSizes = {
+      3: isSquare ? [0.43, 0.36, 0.30] : [0.40, 0.33, 0.27],
+      4: isSquare ? [0.38, 0.33, 0.28, 0.24] : [0.35, 0.30, 0.26, 0.22],
+      6: isSquare ? [0.32, 0.28, 0.26, 0.24, 0.21, 0.19] : [0.30, 0.26, 0.24, 0.22, 0.19, 0.17],
+      8: isSquare ? [0.27, 0.25, 0.23, 0.21, 0.20, 0.19, 0.18, 0.17] : [0.25, 0.23, 0.21, 0.20, 0.18, 0.17, 0.16, 0.15]
+    }[count] || shuffled.map(() => 0.2);
+
+    const maxR = isSquare ? 0.90 : 0.89;
+    const gap = 0.04;
+
+    for (let attempt = 0; attempt < 26; attempt++) {
+      const shrink = attempt < 8 ? 1 : (1 - (attempt - 7) * 0.035);
+      const placed = [];
+      let allOk = true;
+      for (let i = 0; i < count; i++) {
+        const r = baseSizes[i] * shrink * (0.94 + rand() * 0.12);
+        let ok = false;
+        for (let tries = 0; tries < 240; tries++) {
+          let x, y;
+          if (isSquare) {
+            const bound = Math.max(0.01, maxR - r);
+            x = (rand() * 2 - 1) * bound;
+            y = (rand() * 2 - 1) * bound;
+          } else {
+            const ang = rand() * Math.PI * 2;
+            const dist = Math.sqrt(rand()) * Math.max(0.01, maxR - r);
+            x = Math.cos(ang) * dist;
+            y = Math.sin(ang) * dist;
+          }
+          let hit = false;
+          for (const p of placed) {
+            const dx = x - p.x;
+            const dy = y - p.y;
+            if (Math.hypot(dx, dy) < r + p.r + gap) { hit = true; break; }
+          }
+          if (!hit) {
+            placed.push({
+              symIdx: shuffled[i],
+              x, y, r,
+              rot: (rand() - 0.5) * Math.PI * 1.4
+            });
+            ok = true;
+            break;
+          }
+        }
+        if (!ok) { allOk = false; break; }
+      }
+      if (allOk) return placed;
+    }
+    return computeCardLayout(symbols, "neat", rand);
+  }
+
+  function buildDeckAndLayouts() {
+    deck = generateDobbleDeck(state.n);
+    const v = verifyDeck(deck);
+    const total = deck.length;
+    $("verifyPill").textContent = v.ok ? `✓ ${total}장 검증됨` : "⚠ 검증 실패";
+    $("verifyPill").style.color = v.ok ? "var(--mint)" : "var(--coral)";
+    $("cardsHeading").textContent = `완성된 카드 (${total}장)`;
+    $("verifyDetail").textContent = v.ok
+      ? `${v.pairs.toLocaleString()}개 카드 쌍 모두 공통 그림 1개 확인됨`
+      : "카드 조합을 다시 확인해 주세요";
+
+    const rand = mulberry32(state.seed + state.n * 1009);
+    cardLayouts = deck.map(syms => computeCardLayout(syms, state.mode, rand));
+  }
+
+  // ===== Drawing =====
+  function drawRoundedRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function drawSymbolAt(ctx, symIdx, cx, cy, r, rot, shape, isHighlight = false) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(rot);
+
+    const img = imageCache[symIdx];
+    const pMeta = photos[symIdx];
+    // cutout / transparent PNG: transparency shows the card background through the photo
+    const isCutout = !!(pMeta && (pMeta.cutout || pMeta.alpha));
+
+    // Optional white sticker border
+    if (shape === "sticker") {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 1.07, 0, Math.PI * 2);
+      ctx.fillStyle = "#FFFFFF";
+      ctx.shadowColor = "rgba(38,29,75,0.22)";
+      ctx.shadowBlur = r * 0.14;
+      ctx.shadowOffsetY = r * 0.05;
+      ctx.fill();
+      ctx.restore();
+    }
+
+    if (isHighlight) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 1.12, 0, Math.PI * 2);
+      ctx.strokeStyle = "#169B78";
+      ctx.lineWidth = Math.max(4, r * 0.14);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Clip shape
+    ctx.save();
+    if (shape === "rounded") {
+      drawRoundedRect(ctx, -r, -r, r * 2, r * 2, r * 0.34);
+    } else {
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+    }
+    ctx.clip();
+
+    if (img && pMeta) {
+      const iw = img.width;
+      const ih = img.height;
+      const minSide = Math.min(iw, ih);
+      const zoom = pMeta.zoom || 1;
+      const srcSize = minSide / zoom;
+      const maxShiftX = (iw - srcSize) / 2;
+      const maxShiftY = (ih - srcSize) / 2;
+      const sx = (iw - srcSize) / 2 - (pMeta.offsetX || 0) * maxShiftX;
+      const sy = (ih - srcSize) / 2 - (pMeta.offsetY || 0) * maxShiftY;
+      ctx.drawImage(img, sx, sy, srcSize, srcSize, -r, -r, r * 2, r * 2);
+    } else {
+      // Fallback cute emoji badge
+      const bg = FALLBACK_COLORS[symIdx % FALLBACK_COLORS.length];
+      ctx.fillStyle = bg;
+      ctx.fillRect(-r, -r, r * 2, r * 2);
+      ctx.font = `${Math.round(r * 1.25)}px "Apple Color Emoji", "Noto Color Emoji", "Segoe UI Emoji", sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(FALLBACK_EMOJIS[symIdx % FALLBACK_EMOJIS.length], 0, r * 0.06);
+    }
+    ctx.restore();
+
+    // Subtle crisp edge around photo (cutout photos already carry their own silhouette edge)
+    if (isCutout && shape !== "sticker") {
+      ctx.restore();
+      return;
+    }
+    if (shape === "rounded") {
+      drawRoundedRect(ctx, -r, -r, r * 2, r * 2, r * 0.34);
+    } else {
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+    }
+    ctx.lineWidth = Math.max(1.5, r * 0.045);
+    ctx.strokeStyle = shape === "sticker" ? "rgba(38,29,75,0.12)" : "rgba(38,29,75,0.16)";
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  function renderCardToCanvas(canvas, cardIdx, opts = {}) {
+    const ctx = canvas.getContext("2d");
+    const size = canvas.width;
+    const cx = size / 2;
+    const cy = size / 2;
+    const radius = size / 2;
+    const isSquare = state.cardShape === "square";
+    const hasRim = state.rim !== "none";
+    const rimW = hasRim ? size * 0.044 : size * 0.01;
+    const cornerR = opts.sharpCorners ? 0 : size * 0.08;
+
+    ctx.clearRect(0, 0, size, size);
+
+    // Base card shape
+    ctx.save();
+    if (isSquare) {
+      if (cornerR > 0) drawRoundedRect(ctx, 1, 1, size - 2, size - 2, cornerR);
+      else { ctx.beginPath(); ctx.rect(0, 0, size, size); }
+    } else {
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius - 1, 0, Math.PI * 2);
+    }
+    ctx.fillStyle = state.cardBg;
+    ctx.fill();
+    ctx.clip();
+
+    // Symbols
+    const layout = cardLayouts[cardIdx] || [];
+    const innerR = radius - rimW - size * 0.018;
+    const hitRegions = [];
+
+    for (const item of layout) {
+      const sx = cx + item.x * innerR;
+      const sy = cy + item.y * innerR;
+      const sr = item.r * innerR;
+      const isHi = opts.highlightSym !== undefined && item.symIdx === opts.highlightSym;
+      drawSymbolAt(ctx, item.symIdx, sx, sy, sr, item.rot, state.shape, isHi);
+      hitRegions.push({ symIdx: item.symIdx, x: sx, y: sy, r: sr });
+    }
+    ctx.restore();
+
+    // Rim stroke
+    ctx.save();
+    if (isSquare) {
+      const pad = rimW / 2 + (opts.sharpCorners ? 0 : 1);
+      const innerCorner = Math.max(0, cornerR - rimW / 2);
+      if (innerCorner > 0) drawRoundedRect(ctx, pad, pad, size - pad * 2, size - pad * 2, innerCorner);
+      else { ctx.beginPath(); ctx.rect(pad, pad, size - pad * 2, size - pad * 2); }
+    } else {
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius - rimW / 2 - 1, 0, Math.PI * 2);
+    }
+    ctx.strokeStyle = hasRim ? state.rim : "rgba(38,29,75,0.18)";
+    ctx.lineWidth = rimW;
+    ctx.stroke();
+    ctx.restore();
+
+    return hitRegions;
+  }
+
+  // ===== Render UI Views =====
+  function renderSizeButtons() {
+    document.querySelectorAll(".size-btn").forEach(btn => {
+      btn.classList.toggle("active", Number(btn.dataset.n) === state.n);
+    });
+    const total = state.n * state.n + state.n + 1;
+    $("heroSub").textContent = `카드 ${total}장 · 카드당 ${state.n + 1}개 · 딱 1개씩 겹침`;
+  }
+
+  function renderSlotGrid() {
+    const total = state.n * state.n + state.n + 1;
+    const grid = $("slotGrid");
+    grid.innerHTML = "";
+    let filledCount = 0;
+
+    for (let i = 0; i < total; i++) {
+      const p = photos[i];
+      if (p) filledCount++;
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "slot" + (p ? " filled" : "");
+      btn.addEventListener("click", () => openCropModal(i));
+
+      const thumb = document.createElement("div");
+      thumb.className = "slot-thumb";
+      if (p) {
+        if (p.cutout || p.alpha) thumb.className = "slot-thumb checker";
+        const img = document.createElement("img");
+        img.src = p.dataUrl;
+        const z = p.zoom || 1;
+        const ox = -(p.offsetX || 0) * 18 * (z - 1);
+        const oy = -(p.offsetY || 0) * 18 * (z - 1);
+        img.style.transform = `scale(${z}) translate(${ox}%, ${oy}%)`;
+        thumb.appendChild(img);
+      } else {
+        thumb.style.background = FALLBACK_COLORS[i % FALLBACK_COLORS.length];
+        const sp = document.createElement("span");
+        sp.className = "slot-emoji";
+        sp.textContent = FALLBACK_EMOJIS[i % FALLBACK_EMOJIS.length];
+        thumb.appendChild(sp);
+      }
+
+      const num = document.createElement("span");
+      num.className = "slot-num";
+      num.textContent = `#${i + 1}`;
+
+      btn.appendChild(thumb);
+      btn.appendChild(num);
+
+      if (p) {
+        const badge = document.createElement("span");
+        badge.className = "slot-badge" + (p.cutout ? " cut" : "");
+        badge.textContent = p.cutout ? "✂️" : "✓";
+        btn.appendChild(badge);
+      }
+      grid.appendChild(btn);
+    }
+
+    $("progressText").textContent = `내 사진 ${filledCount} / ${total}장`;
+    $("progressHint").textContent = filledCount >= total
+      ? "사진이 모두 찼어요! 카드 도안에서 확인해 보세요"
+      : `${total - filledCount}칸 남음 (빈 칸은 기본 아이콘으로 미리 보여요)`;
+    $("progressFill").style.width = `${Math.round((filledCount / total) * 100)}%`;
+  }
+
+  function renderSwatches() {
+    const rimWrap = $("rimSwatches");
+    rimWrap.innerHTML = "";
+    RIM_COLORS.forEach(item => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "swatch" + (state.rim === item.color ? " active" : "");
+      b.title = item.name;
+      b.ariaLabel = item.name;
+      if (item.color === "none") {
+        b.style.background = "repeating-linear-gradient(45deg, #fff, #fff 6px, #e5e5e5 6px, #e5e5e5 12px)";
+      } else {
+        b.style.background = item.color;
+      }
+      b.addEventListener("click", () => {
+        state.rim = item.color;
+        saveSetting("rim", state.rim);
+        renderSwatches();
+        renderCardsGrid();
+      });
+      rimWrap.appendChild(b);
+    });
+
+    const bgWrap = $("bgSwatches");
+    bgWrap.innerHTML = "";
+    BG_COLORS.forEach(item => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "swatch" + (state.cardBg === item.color ? " active" : "");
+      b.title = item.name;
+      b.ariaLabel = item.name;
+      b.style.background = item.color;
+      b.addEventListener("click", () => {
+        state.cardBg = item.color;
+        saveSetting("cardBg", state.cardBg);
+        renderSwatches();
+        renderCardsGrid();
+      });
+      bgWrap.appendChild(b);
+    });
+
+    document.querySelectorAll(".cardShapeChips .chip").forEach(ch => {
+      ch.classList.toggle("active", ch.dataset.cardshape === state.cardShape);
+    });
+    document.querySelectorAll("#shapeChips .chip").forEach(ch => {
+      ch.classList.toggle("active", ch.dataset.shape === state.shape);
+    });
+    document.querySelectorAll("#modeChips .chip").forEach(ch => {
+      ch.classList.toggle("active", ch.dataset.mode === state.mode);
+    });
+    document.querySelectorAll("#perPageChips .chip").forEach(ch => {
+      ch.classList.toggle("active", Number(ch.dataset.per) === state.perPage);
+    });
+    $("deckTitleInput").value = state.title || "";
+  }
+
+  function renderCardsGrid() {
+    const grid = $("cardsGrid");
+    grid.innerHTML = "";
+    const canvasSize = deck.length > 31 ? 300 : 380;
+
+    deck.forEach((_, idx) => {
+      const wrap = document.createElement("div");
+      wrap.className = "dobble-card-wrap";
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "dobble-card" + (state.cardShape === "circle" ? " round" : "");
+      btn.ariaLabel = `카드 ${idx + 1} 크게 보기`;
+
+      const c = document.createElement("canvas");
+      c.width = canvasSize;
+      c.height = canvasSize;
+      renderCardToCanvas(c, idx);
+      btn.appendChild(c);
+      btn.addEventListener("click", () => openZoomModal(idx));
+
+      const cap = document.createElement("span");
+      cap.className = "card-caption";
+      cap.textContent = `카드 #${idx + 1}`;
+
+      wrap.appendChild(btn);
+      wrap.appendChild(cap);
+      grid.appendChild(wrap);
+    });
+  }
+
+  // ===== Crop Modal =====
+  async function openCropModal(idx) {
+    editingIdx = idx;
+    $("cropTitle").textContent = `사진 조정 (#${idx + 1})`;
+    const p = photos[idx];
+    if (p) {
+      editingRawDataUrl = p.dataUrl;
+      editingImg = await loadImageFromUrl(p.dataUrl);
+      editingMeta = { cutout: !!p.cutout, alpha: !!p.alpha, origDataUrl: p.origDataUrl || null };
+      $("cropZoom").value = p.zoom || 1;
+      $("cropX").value = p.offsetX || 0;
+      $("cropY").value = p.offsetY || 0;
+      $("cropDelete").style.display = "inline-flex";
+      await startCutoutSession(idx, p.dataUrl, p.origDataUrl || null);
+    } else {
+      editingRawDataUrl = null;
+      editingImg = null;
+      editingMeta = { cutout: false, alpha: false, origDataUrl: null };
+      cut = null;
+      $("cropZoom").value = 1;
+      $("cropX").value = 0;
+      $("cropY").value = 0;
+      $("cropDelete").style.display = "none";
+    }
+    syncCutSlidersFromSession();
+    syncCutToolUI();
+    syncCropStageMode();
+    updateCutButtons();
+    updateCutoutStatus();
+    drawCropPreview();
+    $("cropModal").classList.add("open");
+    $("cropModal").setAttribute("aria-hidden", "false");
+  }
+
+  function closeCropModal() {
+    $("cropModal").classList.remove("open");
+    $("cropModal").setAttribute("aria-hidden", "true");
+    editingIdx = null;
+    clearTimeout(cutAutoTimer);
+    cutAutoTimer = null;
+    cutStroke = null;
+    cutNotice = "";
+    aiHideProgress();
+    cut = null;
+  }
+
+  function rafFn(fn) {
+    if (typeof requestAnimationFrame === "function") return requestAnimationFrame(fn);
+    return setTimeout(fn, 16);
+  }
+
+  // transparency checkerboard (shows through cut-out / transparent PNG areas)
+  function drawCheckerboard(ctx, w, h, cell) {
+    const cs = cell || 12;
+    ctx.fillStyle = "#f5f2ea";
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = "#d9d2c0";
+    for (let y = 0; y < h; y += cs) {
+      const odd = Math.floor(y / cs) % 2;
+      for (let x = odd ? cs : 0; x < w; x += cs * 2) ctx.fillRect(x, y, cs, cs);
+    }
+  }
+
+  // crop transform shared by the preview, pointer picking and brush mapping
+  function getCropTransform(iw, ih) {
+    const minSide = Math.min(iw, ih);
+    const zoom = Number($("cropZoom").value) || 1;
+    const ox = Number($("cropX").value) || 0;
+    const oy = Number($("cropY").value) || 0;
+    const srcSize = minSide / zoom;
+    const maxShiftX = (iw - srcSize) / 2;
+    const maxShiftY = (ih - srcSize) / 2;
+    return {
+      sx: (iw - srcSize) / 2 - ox * maxShiftX,
+      sy: (ih - srcSize) / 2 - oy * maxShiftY,
+      srcSize: srcSize
+    };
+  }
+
+  function drawCropPreview() {
+    const c = $("cropCanvas");
+    const ctx = c.getContext("2d");
+    const s = c.width;
+    ctx.clearRect(0, 0, s, s);
+    const hasCut = !!(cut && cut.resultCanvas);
+    if (!editingImg && !hasCut) {
+      ctx.fillStyle = FALLBACK_COLORS[editingIdx % FALLBACK_COLORS.length];
+      ctx.fillRect(0, 0, s, s);
+      ctx.font = "120px sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(FALLBACK_EMOJIS[editingIdx % FALLBACK_EMOJIS.length], s / 2, s / 2 + 6);
+      return;
+    }
+    // transparency checkerboard behind the photo
+    drawCheckerboard(ctx, s, s, 12);
+    ctx.imageSmoothingEnabled = true;
+    try { ctx.imageSmoothingQuality = "high"; } catch (e) {}
+
+    if (hasCut) {
+      const t = getCropTransform(cut.w, cut.h);
+      ctx.drawImage(cut.resultCanvas, t.sx, t.sy, t.srcSize, t.srcSize, 0, 0, s, s);
+      // brush cursor ring
+      if (cut.hover && (cut.tool === "brushErase" || cut.tool === "brushKeep") && !cutStroke) {
+        const hx = (cut.hover.x - t.sx) / t.srcSize * s;
+        const hy = (cut.hover.y - t.sy) / t.srcSize * s;
+        const hr = Math.max(3, (cut.params.brush / 2) / t.srcSize * s);
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(hx, hy, hr, 0, Math.PI * 2);
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = "rgba(38,29,75,0.85)";
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(hx, hy, hr, 0, Math.PI * 2);
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = cut.tool === "brushErase" ? "#FFFFFF" : "#FFD53D";
+        ctx.stroke();
+        ctx.restore();
+      }
+      return;
+    }
+    const iw = editingImg.width;
+    const ih = editingImg.height;
+    const t = getCropTransform(iw, ih);
+    ctx.drawImage(editingImg, t.sx, t.sy, t.srcSize, t.srcSize, 0, 0, s, s);
+  }
+
+  // ============================================================
+  // Background removal (누끼) controller — on-device engine (Worker + main-thread fallback)
+  // ============================================================
+  let bgEngine = null;
+  let bgWorker = null;
+  let bgWorkerDead = false;
+  let bgWorkerSeq = 0;
+  const bgWorkerPending = new Map();
+  let cut = null;                 // active cutout editing session (crop modal)
+  let cutStroke = null;           // active brush stroke { lastX, lastY }
+  let cutBusy = false;
+  let cutAutoTimer = null;
+  let cutPostRaf = 0;
+  let cutHoverRaf = 0;
+  let lastCutTool = "bg";
+  let lastCutParams = null;
+  let editingMeta = { cutout: false, alpha: false, origDataUrl: null };
+
+  const CUT_DEFAULTS = { tolerance: 35, protect: 55, grow: 0, feather: 0.8, brush: 24 };
+  const CUT_HISTORY_MAX = 16;
+  let cutNotice = "";
+
+  // ===== Real AI background removal =====
+  // @imgly/background-removal 1.7.0 (ESM, AGPL-3.0) + ISNet general-use (isnet_quint8, int8) on ONNX Runtime Web 1.21 (WASM).
+  // The library, WASM runtime and model are fetched from public CDNs once per browser;
+  // the photo itself is processed on this device and is never uploaded anywhere.
+  const AI_CFG = {
+    moduleUrl: "https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.7.0/+esm",
+    publicPath: "https://staticimgly.com/@imgly/background-removal-data/1.7.0/dist/",
+    model: "isnet_quint8",
+    modelLabel: "ISNet (isnet_quint8)",
+    // Sizes from https://staticimgly.com/@imgly/background-removal-data/1.7.0/dist/resources.json
+    bytes: {
+      "fetch:/onnxruntime-web/ort-wasm-simd-threaded.wasm": 11819815,
+      "fetch:/onnxruntime-web/ort-wasm-simd-threaded.mjs": 25539,
+      "fetch:/models/isnet_quint8": 44348940
+    }
+  };
+  AI_CFG.totalBytes = Object.keys(AI_CFG.bytes).reduce((sum, k) => sum + AI_CFG.bytes[k], 0); // 56,194,294 bytes ≈ 53.6 MiB
+
+  const ai = { mod: null, modPromise: null, failed: false, lastError: "", fetchDone: {} };
+
+  function aiSetProgress(percent, text) {
+    const boxes = [
+      ["aiProgress", "aiProgressFill", "aiProgressText"],
+      ["aiBulkProgress", "aiBulkProgressFill", "aiBulkProgressText"]
+    ];
+    for (const [boxId, fillId, textId] of boxes) {
+      const box = $(boxId);
+      if (!box) continue;
+      box.hidden = false;
+      const fill = $(fillId);
+      const label = $(textId);
+      if (percent === null || percent === undefined) {
+        fill.classList.add("indeterminate");
+        fill.style.width = "100%";
+      } else {
+        fill.classList.remove("indeterminate");
+        fill.style.width = Math.max(0, Math.min(100, percent)).toFixed(1) + "%";
+      }
+      if (text && label) label.textContent = text;
+    }
+  }
+
+  function aiHideProgress() {
+    ["aiProgress", "aiBulkProgress"].forEach(id => {
+      const el = $(id);
+      if (el) el.hidden = true;
+    });
+  }
+
+  function aiProgressHandler(key, current, total) {
+    if (typeof key !== "string") return;
+    if (key.indexOf("fetch:") === 0) {
+      const weight = AI_CFG.bytes[key] || total || 0;
+      ai.fetchDone[key] = Math.min(Number(current) || 0, weight);
+      let done = 0;
+      for (const k in ai.fetchDone) done += ai.fetchDone[k];
+      const pct = Math.min(100, (done / AI_CFG.totalBytes) * 100);
+      const stage = key.indexOf("/models/") >= 0 ? "AI 모델" : "AI 실행 엔진(WASM)";
+      aiSetProgress(pct, `⏳ ${stage} 내려받는 중 ${pct.toFixed(0)}% · ${(done / 1e6).toFixed(0)} / ${(AI_CFG.totalBytes / 1e6).toFixed(0)}MB (처음 한 번만)`);
+    } else if (key.indexOf("compute:") === 0) {
+      const labels = {
+        "compute:decode": "🖼️ 사진을 AI 입력으로 준비 중…",
+        "compute:inference": "🧠 AI가 배경을 찾는 중… (1024×1024 분석)",
+        "compute:mask": "✂️ 배경 마스크를 만드는 중…",
+        "compute:encode": "💾 누끼 결과를 정리하는 중…"
+      };
+      const p = key === "compute:inference" ? null : 90 + (Number(current) || 0) * 2.5;
+      aiSetProgress(p, labels[key] || "🤖 AI 처리 중…");
+    }
+  }
+
+  function aiLoadModule() {
+    if (ai.mod) return Promise.resolve(ai.mod);
+    if (ai.modPromise) return ai.modPromise;
+    ai.modPromise = import(AI_CFG.moduleUrl).then(mod => {
+      if (!mod || typeof mod.removeBackground !== "function") throw new Error("AI 모듈 형식이 예상과 달라요");
+      ai.mod = mod;
+      ai.failed = false;
+      return mod;
+    }).catch(err => {
+      ai.modPromise = null;
+      ai.failed = true;
+      ai.lastError = String((err && err.message) || err);
+      throw err;
+    });
+    return ai.modPromise;
+  }
+
+  function aiPngBlobFromRGBA(width, height, rgba) {
+    return new Promise((resolve, reject) => {
+      const c = document.createElement("canvas");
+      c.width = width; c.height = height;
+      const ctx = c.getContext("2d");
+      const im = ctx.createImageData(width, height);
+      im.data.set(rgba);
+      ctx.putImageData(im, 0, 0);
+      c.toBlob(blob => blob ? resolve(blob) : reject(new Error("사진을 PNG로 준비하지 못했어요")), "image/png");
+    });
+  }
+
+  // Returns { alpha, rgba, stats } in the same shape as the built-in engine's computeAutoCutout().
+  async function aiCutoutRGBA(width, height, srcRGBA) {
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      throw new Error("오프라인 상태라 AI 모델을 내려받을 수 없어요");
+    }
+    ai.fetchDone = {};
+    aiSetProgress(null, "🤖 AI 모듈을 불러오는 중…");
+    const mod = await aiLoadModule();
+    const opts = {
+      publicPath: AI_CFG.publicPath,
+      model: AI_CFG.model,
+      device: "cpu",
+      output: { format: "image/png" },
+      progress: aiProgressHandler
+    };
+    let outBlob;
+    try {
+      // Lossless in-memory RGBA blob (the lib also accepts PNG/JPEG blobs).
+      const rgbaBlob = new Blob([srcRGBA], { type: `image/x-rgba8;width=${width};height=${height}` });
+      outBlob = await mod.removeBackground(rgbaBlob, opts);
+    } catch (err1) {
+      // Some browsers normalize Blob.type and drop the width/height params — retry with a plain PNG blob.
+      try {
+        const pngBlob = await aiPngBlobFromRGBA(width, height, srcRGBA);
+        outBlob = await mod.removeBackground(pngBlob, opts);
+      } catch (err2) {
+        ai.lastError = String((err2 && err2.message) || err2 || err1);
+        throw err2;
+      }
+    }
+    aiSetProgress(null, "✂️ AI 누끼 결과를 적용하는 중…");
+    const bmp = await createImageBitmap(outBlob);
+    const c = document.createElement("canvas");
+    c.width = width; c.height = height;
+    const ctx = c.getContext("2d", { willReadFrequently: true });
+    ctx.clearRect(0, 0, width, height);
+    ctx.drawImage(bmp, 0, 0, width, height);
+    if (bmp.close) { try { bmp.close(); } catch (e) {} }
+    const out = ctx.getImageData(0, 0, width, height).data;
+
+    const N = width * height;
+    const alpha = new Uint8ClampedArray(N);
+    const rgba = new Uint8ClampedArray(srcRGBA); // keep the photo's own RGB, replace only alpha
+    let fg = 0, soft = 0;
+    for (let i = 0, p = 0; i < N; i++, p += 4) {
+      const a = out[p + 3];
+      alpha[i] = a;
+      rgba[p + 3] = a;
+      if (a >= 128) fg++;
+      if (a > 0 && a < 255) soft++;
+    }
+    return {
+      width: width, height: height, alpha: alpha, rgba: rgba,
+      stats: { source: "ai", model: AI_CFG.modelLabel, fgRatio: fg / N, bgRatio: 1 - fg / N, removedSpeckles: 0, semiTransparent: soft }
+    };
+  }
+
+  // AI first; on any failure (offline, CDN blocked, out of memory…) fall back to the built-in 9-step engine.
+  async function runAiOrClassicAuto(session, allowAi, silent) {
+    if (allowAi) {
+      try {
+        const res = await aiCutoutRGBA(session.w, session.h, session.origRGBA.slice());
+        aiHideProgress();
+        return { res: res, source: "ai" };
+      } catch (err) {
+        aiHideProgress();
+        const msg = String((err && err.message) || err || "알 수 없는 오류").slice(0, 120);
+        ai.lastError = msg;
+        cutNotice = "⚠ AI 모델을 쓸 수 없어 기본 영상처리로 대신했어요 (" + msg + ")";
+        if (!silent) showToast("AI를 못 불러와 기본 영상처리로 대체했어요");
+      }
+    }
+    const opts = { tolerance: session.params.tolerance, protect: session.params.protect, grow: 0, feather: 0 };
+    const res = await bgCall("auto", { img: { width: session.w, height: session.h, data: session.origRGBA.slice() }, opts: opts });
+    return { res: res, source: "classic" };
+  }
+
+  function getBgEngine() {
+    if (!bgEngine) bgEngine = createBgEngine();
+    return bgEngine;
+  }
+
+  // Runs inside the inline Blob Web Worker (function is stringified — must not use outer variables).
+  function bgWorkerMain(engine) {
+    self.onmessage = function (ev) {
+      const m = ev.data || {};
+      try {
+        let result;
+        if (m.op === "auto") result = engine.computeAutoCutout(m.img, m.opts);
+        else if (m.op === "click") result = engine.clickRegion(m.img, m.x, m.y, m.opts);
+        else if (m.op === "post") result = { alpha: engine.postProcessAlpha(m.alpha, m.width, m.height, m.opts) };
+        else throw new Error("unknown op " + m.op);
+        self.postMessage({ id: m.id, ok: true, result: result });
+      } catch (err) {
+        self.postMessage({ id: m.id, ok: false, error: String((err && err.message) || err) });
+      }
+    };
+  }
+
+  function createBgWorker() {
+    if (bgWorkerDead || typeof Worker === "undefined" || typeof Blob === "undefined" || typeof URL === "undefined" || !URL.createObjectURL) return null;
+    try {
+      const src = '"use strict";\nconst createBgEngine = ' + createBgEngine.toString() +
+        ';\nconst engine = createBgEngine();\nconst bgWorkerMain = ' + bgWorkerMain.toString() +
+        ';\nbgWorkerMain(engine);';
+      const url = URL.createObjectURL(new Blob([src], { type: "application/javascript" }));
+      const w = new Worker(url);
+      w.onmessage = ev => {
+        const m = ev.data || {};
+        const p = bgWorkerPending.get(m.id);
+        if (!p) return;
+        bgWorkerPending.delete(m.id);
+        if (m.ok) p.resolve(m.result);
+        else p.reject(new Error(m.error || "worker error"));
+      };
+      w.onerror = () => {
+        bgWorkerDead = true;
+        try { w.terminate(); } catch (e2) {}
+        bgWorker = null;
+        const err = new Error("bg worker unavailable");
+        err.workerDead = true;
+        for (const p of bgWorkerPending.values()) p.reject(err);
+        bgWorkerPending.clear();
+      };
+      bgWorker = w;
+      return w;
+    } catch (e) {
+      bgWorkerDead = true;
+      return null;
+    }
+  }
+
+  function bgCallMain(op, payload) {
+    const eng = getBgEngine();
+    if (op === "auto") return eng.computeAutoCutout(payload.img, payload.opts);
+    if (op === "click") return eng.clickRegion(payload.img, payload.x, payload.y, payload.opts);
+    if (op === "post") return { alpha: eng.postProcessAlpha(payload.alpha, payload.width, payload.height, payload.opts) };
+    throw new Error("unknown op " + op);
+  }
+
+  async function bgCall(op, payload) {
+    // Run on main thread after a brief yield so the progress UI paints first.
+    // Avoids silent hangs/CSP blocks from inline Blob Web Workers in mobile WebViews.
+    await new Promise(resolve => setTimeout(resolve, 20));
+    return bgCallMain(op, payload);
+  }
+
+  function imageToRGBA(img, w, h) {
+    const c = document.createElement("canvas");
+    c.width = w; c.height = h;
+    const ctx = c.getContext("2d", { willReadFrequently: true });
+    ctx.clearRect(0, 0, w, h);
+    ctx.drawImage(img, 0, 0, w, h);
+    return ctx.getImageData(0, 0, w, h).data;
+  }
+
+  async function startCutoutSession(idx, currentDataUrl, origDataUrl) {
+    cut = null;
+    cutStroke = null;
+    cutNotice = "";
+    if (!currentDataUrl) return null;
+    const imgCur = await loadImageFromUrl(currentDataUrl);
+    const w = Math.max(1, imgCur.width), h = Math.max(1, imgCur.height);
+    const savedBase = new Uint8ClampedArray(imageToRGBA(imgCur, w, h));
+    let origRGBA = savedBase;
+    if (origDataUrl && origDataUrl !== currentDataUrl) {
+      try {
+        const imgOrig = await loadImageFromUrl(origDataUrl);
+        origRGBA = new Uint8ClampedArray(imageToRGBA(imgOrig, w, h));
+      } catch (e) { origRGBA = savedBase; }
+    }
+    const n = w * h;
+    let origHasAlpha = false;
+    for (let i = 3; i < origRGBA.length; i += 4) if (origRGBA[i] < 250) { origHasAlpha = true; break; }
+    const hasSavedCutout = !!(photos[idx] && photos[idx].cutout);
+    cut = {
+      idx: idx, w: w, h: h, n: n,
+      origDataUrl: origDataUrl || currentDataUrl,
+      origRGBA: origRGBA,
+      savedBaseRGBA: savedBase,
+      baseRGBA: hasSavedCutout ? savedBase : origRGBA,
+      baseIsOrig: !hasSavedCutout,
+      origHasAlpha: origHasAlpha,
+      params: Object.assign({}, CUT_DEFAULTS, lastCutParams || {}),
+      tool: lastCutTool,
+      autoApplied: false,
+      auto: null,
+      autoSource: null,
+      keep: new Uint8Array(n),
+      erase: new Uint8Array(n),
+      finalAlpha: new Uint8ClampedArray(n),
+      postAlpha: new Uint8ClampedArray(n),
+      resultRGBA: new Uint8ClampedArray(n * 4),
+      resultCanvas: document.createElement("canvas"),
+      imgData: null,
+      history: [],
+      hover: null,
+      autoSeq: 0,
+      saved: hasSavedCutout,
+      hasEdits: false
+    };
+    cut.resultCanvas.width = w;
+    cut.resultCanvas.height = h;
+    cut.imgData = cut.resultCanvas.getContext("2d").createImageData(w, h);
+    composeCutout();
+    return cut;
+  }
+
+  function pushCutHistory() {
+    if (!cut) return;
+    cut.history.push({
+      autoApplied: cut.autoApplied,
+      auto: cut.auto,
+      autoSource: cut.autoSource,
+      keep: cut.keep.slice(),
+      erase: cut.erase.slice(),
+      params: Object.assign({}, cut.params),
+      baseIsOrig: cut.baseIsOrig,
+      hasEdits: cut.hasEdits
+    });
+    if (cut.history.length > CUT_HISTORY_MAX) cut.history.shift();
+    updateCutButtons();
+  }
+
+  function undoCutout() {
+    if (!cut || !cut.history.length) { showToast("되돌릴 작업이 없어요"); return; }
+    const s = cut.history.pop();
+    cut.autoApplied = s.autoApplied;
+    cut.auto = s.auto;
+    cut.autoSource = s.autoSource || null;
+    cut.keep = s.keep;
+    cut.erase = s.erase;
+    cut.params = Object.assign({}, s.params);
+    cut.baseIsOrig = s.baseIsOrig;
+    cut.baseRGBA = cut.baseIsOrig ? cut.origRGBA : cut.savedBaseRGBA;
+    cut.hasEdits = s.hasEdits;
+    cut.saved = false;
+    cut.autoSeq++;
+    lastCutParams = Object.assign({}, s.params);
+    syncCutSlidersFromSession();
+    composeCutout();
+    updateCutButtons();
+    showToast("한 단계 되돌렸어요");
+  }
+
+  function composeCutout() {
+    if (!cut) return;
+    const w = cut.w, h = cut.h, n = cut.n;
+    const eng = getBgEngine();
+    const colors = (cut.autoApplied && cut.auto) ? cut.auto.rgba : cut.baseRGBA;
+    const baseA = (cut.autoApplied && cut.auto) ? cut.auto.alpha : null;
+    const alpha = cut.finalAlpha;
+    for (let i = 0; i < n; i++) {
+      let a = baseA ? baseA[i] : colors[i * 4 + 3];
+      const k = cut.keep[i];
+      if (k > a) a = k;
+      const e = cut.erase[i];
+      if (e) a = (a * (255 - e) / 255) | 0;
+      alpha[i] = a;
+    }
+    const grow = Math.round(Number(cut.params.grow) || 0);
+    const feather = Number(cut.params.feather) || 0;
+    const post = (grow || feather > 0.05) ? eng.postProcessAlpha(alpha, w, h, { grow: grow, feather: feather }) : alpha;
+    cut.postAlpha = post;
+    const out = cut.resultRGBA;
+    for (let i = 0, p = 0; i < n; i++, p += 4) {
+      out[p] = colors[p];
+      out[p + 1] = colors[p + 1];
+      out[p + 2] = colors[p + 2];
+      out[p + 3] = post[i];
+    }
+    cut.imgData.data.set(out);
+    cut.resultCanvas.getContext("2d").putImageData(cut.imgData, 0, 0);
+    updateCutoutStatus();
+    drawCropPreview();
+  }
+
+  function updateCutoutStatus() {
+    const el = $("cutoutStatus");
+    if (!el) return;
+    if (!cut) {
+      el.textContent = "사진을 올리면 배경을 지울 수 있어요.";
+      return;
+    }
+    const post = cut.postAlpha;
+    let transparent = 0, soft = 0;
+    for (let i = 0; i < cut.n; i++) {
+      const a = post[i];
+      if (a < 128) transparent++;
+      if (a > 0 && a < 255) soft++;
+    }
+    const removed = Math.round(transparent / cut.n * 100);
+    let base;
+    if (!cut.autoApplied && !cut.hasEdits && removed === 0) {
+      base = "AI 자동 배경제거를 누르거나, 아래 도구로 배경을 직접 지울 수 있어요.";
+    } else if (removed >= 99) {
+      base = "배경이 전부 제거됐어요 — 실행취소나 원본 복원을 눌러보세요.";
+    } else {
+      const who = cut.autoApplied ? (cut.autoSource === "ai" ? " · 🤖 AI(ISNet) 결과" : " · ⚡ 영상처리 결과") : "";
+      base = `배경 ${removed}% 제거됨 · 반투명 경계 ${soft.toLocaleString()}px${who}`;
+    }
+    el.textContent = cutNotice ? (cutNotice + " · " + base) : base;
+  }
+
+  function updateCutButtons() {
+    const hasCut = !!cut;
+    const undoBtn = $("btnCutoutUndo");
+    if (undoBtn) undoBtn.disabled = !(cut && cut.history.length);
+    const autoBtn = $("btnAutoCutout");
+    if (autoBtn) autoBtn.disabled = !hasCut || cutBusy;
+    const saveBtn = $("btnCutoutSave");
+    if (saveBtn) saveBtn.disabled = !hasCut;
+    const restoreBtn = $("btnCutoutRestore");
+    if (restoreBtn) restoreBtn.disabled = !hasCut;
+    const classicBtn = $("btnClassicCutout");
+    if (classicBtn) classicBtn.disabled = !hasCut || cutBusy;
+  }
+
+  function syncCutSlidersFromSession() {
+    const p = cut ? cut.params : Object.assign({}, CUT_DEFAULTS, lastCutParams || {});
+    $("cutTolerance").value = p.tolerance;
+    $("cutProtect").value = p.protect;
+    $("cutGrow").value = p.grow;
+    $("cutFeather").value = p.feather;
+    $("cutBrush").value = p.brush;
+    $("cutToleranceVal").textContent = String(p.tolerance);
+    $("cutProtectVal").textContent = String(p.protect);
+    $("cutGrowVal").textContent = (p.grow > 0 ? "+" : "") + p.grow;
+    $("cutFeatherVal").textContent = Number(p.feather).toFixed(1);
+    $("cutBrushVal").textContent = String(p.brush);
+  }
+
+  function readCutSliders() {
+    if (!cut) return;
+    const tol = Number($("cutTolerance").value);
+    const prot = Number($("cutProtect").value);
+    const grow = Number($("cutGrow").value);
+    const feather = Number($("cutFeather").value);
+    const brush = Number($("cutBrush").value);
+    cut.params.tolerance = tol;
+    cut.params.protect = prot;
+    cut.params.grow = grow;
+    cut.params.feather = feather;
+    cut.params.brush = brush;
+    lastCutParams = Object.assign({}, cut.params);
+    $("cutToleranceVal").textContent = String(tol);
+    $("cutProtectVal").textContent = String(prot);
+    $("cutGrowVal").textContent = (grow > 0 ? "+" : "") + grow;
+    $("cutFeatherVal").textContent = feather.toFixed(1);
+    $("cutBrushVal").textContent = String(brush);
+  }
+
+  function syncCutToolUI() {
+    const tool = cut ? cut.tool : lastCutTool;
+    document.querySelectorAll("#cutoutTools .tool-btn").forEach(b => b.classList.toggle("active", b.dataset.tool === tool));
+  }
+
+  function syncCropStageMode() {
+    const panelOpen = !$("cutoutPanel").hidden;
+    $("cropStage").classList.toggle("cutout-mode", panelOpen);
+    $("cutoutToggle").setAttribute("aria-expanded", panelOpen ? "true" : "false");
+  }
+
+  function setCutTool(tool) {
+    lastCutTool = tool;
+    if (cut) { cut.tool = tool; cut.hover = null; }
+    syncCutToolUI();
+    const tips = {
+      bg: "배경 클릭 제거: 지울 배경 부분을 살짝 눌러요",
+      keep: "객체 선택·살리기: 처음 누르면 그 객체만 남기고, 이어 누르면 부분을 더 살려요",
+      brushErase: "브러시 지우기: 손가락으로 문질러 지워요",
+      brushKeep: "브러시 복원: 손가락으로 문질러 되살려요"
+    };
+    if (tips[tool]) showToast(tips[tool]);
+    drawCropPreview();
+  }
+
+  function scheduleCutCompose() {
+    if (!cut || cutPostRaf) return;
+    cutPostRaf = rafFn(() => {
+      cutPostRaf = 0;
+      if (cut) composeCutout();
+    });
+  }
+
+  function scheduleAutoRerun() {
+    clearTimeout(cutAutoTimer);
+    cutAutoTimer = setTimeout(() => {
+      if (!cut) return;
+      if (cutBusy) { scheduleAutoRerun(); return; }
+      runAutoCutout(true, false);
+    }, 140);
+  }
+
+  async function runAutoCutout(silent, pushHist, extraOpts) {
+    if (!cut || cutBusy) return;
+    const session = cut;
+    cutBusy = true;
+    session.autoSeq++;
+    const seq = session.autoSeq;
+    const btn = $("btnAutoCutout");
+    const useAi = !(extraOpts && extraOpts.classicOnly);
+    btn.disabled = true;
+    btn.textContent = useAi ? "⏳ AI 배경 분석 중…" : "⏳ 배경 분석 중…";
+    if (pushHist) pushCutHistory();
+    cutNotice = "";
+    updateCutButtons();
+    try {
+      const out = await runAiOrClassicAuto(session, useAi, silent);
+      if (cut !== session || seq !== session.autoSeq) return;
+      const res = out.res;
+      session.auto = { alpha: res.alpha, rgba: res.rgba, stats: res.stats };
+      session.autoSource = out.source;
+      session.autoApplied = true;
+      session.hasEdits = true;
+      session.saved = false;
+      composeCutout();
+      const st = res.stats || {};
+      if (out.source === "ai") {
+        const fgPct = Math.round((st.fgRatio || 0) * 100);
+        if (fgPct >= 99) showToast("AI가 배경을 찾지 못했어요 — 브러시 지우기로 직접 지워보세요");
+        else if (fgPct <= 1) showToast("배경이 전부 지워졌어요 — 실행취소나 원본 복원을 눌러보세요");
+        else if (!silent) showToast(`AI 누끼 완료! 전경 ${fgPct}% · 브러시로 언제든 다듬을 수 있어요`);
+      } else {
+        if (st.bgRatio > 0.995) showToast("배경을 전부 지웠어요 — 민감도를 낮춰보세요");
+        else if (st.fgRatio > 0.995) showToast("배경을 찾지 못했어요 — 민감도를 올려보세요");
+        else if (!silent) showToast(`배경 제거 완료(영상처리)! 전경 ${Math.round(st.fgRatio * 100)}% · 잡티 ${st.removedSpeckles}개 정리`);
+      }
+    } catch (e) {
+      const msg = String((e && e.message) || e || "알 수 없는 오류").slice(0, 60);
+      if (cut === session) showToast("배경제거 오류: " + msg);
+    } finally {
+      cutBusy = false;
+      aiHideProgress();
+      if (btn) { btn.disabled = !cut; btn.textContent = "✨ AI 자동 배경제거"; }
+      updateCutButtons();
+      if (cut === session) updateCutoutStatus();
+    }
+  }
+
+  // ---- pointer picking on the crop preview ----
+  function cutPointFromEvent(ev) {
+    const c = $("cropCanvas");
+    const rect = c.getBoundingClientRect();
+    const rw = rect.width || c.width;
+    const rh = rect.height || c.height;
+    const px = ((ev.clientX - rect.left) / rw) * c.width;
+    const py = ((ev.clientY - rect.top) / rh) * c.height;
+    const t = getCropTransform(cut.w, cut.h);
+    return { x: t.sx + (px / c.width) * t.srcSize, y: t.sy + (py / c.height) * t.srcSize };
+  }
+
+  async function handleCutClick(sx, sy, tool) {
+    if (!cut) return;
+    const session = cut;
+    if (cutBusy) return;
+    cutBusy = true;
+    updateCutButtons();
+    try {
+      const opts = { tolerance: session.params.tolerance, protect: session.params.protect };
+      const res = await bgCall("click", { img: { width: session.w, height: session.h, data: session.origRGBA.slice() }, x: sx, y: sy, opts: opts });
+      if (cut !== session) return;
+      const mask = res.mask;
+      const count = res.count || 0;
+      const total = session.n;
+      if (count < Math.max(4, total * 0.0004)) {
+        showToast("비슷한 색 영역이 너무 작아요 — 민감도를 올려보세요");
+        return;
+      }
+      if (count > total * 0.995) {
+        showToast("거의 전체가 같은 색이에요 — 민감도를 낮춰보세요");
+        return;
+      }
+      pushCutHistory();
+      session.hasEdits = true;
+      session.saved = false;
+      if (tool === "bg") {
+        for (let i = 0; i < total; i++) if (mask[i]) { session.erase[i] = 255; session.keep[i] = 0; }
+        showToast(`배경 영역 ${Math.round(count / total * 100)}% 지웠어요`);
+      } else {
+        // Check if any pixels are already erased/transparent (auto cutout or prior clicks/brush).
+        let hasErased = session.autoApplied;
+        if (!hasErased) {
+          for (let i = 0; i < total; i++) {
+            if (session.erase[i] > 0 || session.baseRGBA[i * 4 + 3] < 250) { hasErased = true; break; }
+          }
+        }
+        if (!hasErased) {
+          // Object-first isolation: keep only the tapped object, erase everything else!
+          for (let i = 0; i < total; i++) {
+            if (mask[i]) { session.keep[i] = 255; session.erase[i] = 0; }
+            else { session.erase[i] = 255; session.keep[i] = 0; }
+          }
+          showToast(`객체 ${Math.round(count / total * 100)}%만 남기고 나머지 배경을 지웠어요`);
+        } else {
+          for (let i = 0; i < total; i++) if (mask[i]) { session.keep[i] = 255; session.erase[i] = 0; }
+          showToast(`객체 영역 ${Math.round(count / total * 100)}% 살렸어요`);
+        }
+      }
+      composeCutout();
+      updateCutButtons();
+    } catch (e) {
+      const msg = String((e && e.message) || e || "알 수 없는 오류").slice(0, 60);
+      showToast("영역 계산 오류: " + msg);
+    } finally {
+      cutBusy = false;
+      updateCutButtons();
+    }
+  }
+
+  function stampCutDisc(cx, cy, r, target, other) {
+    const w = cut.w, h = cut.h;
+    const x0 = Math.max(0, Math.floor(cx - r)), x1 = Math.min(w - 1, Math.ceil(cx + r));
+    const y0 = Math.max(0, Math.floor(cy - r)), y1 = Math.min(h - 1, Math.ceil(cy + r));
+    const rr = r * r;
+    for (let y = y0; y <= y1; y++) {
+      const dy = y - cy;
+      for (let x = x0; x <= x1; x++) {
+        const dx = x - cx;
+        if (dx * dx + dy * dy <= rr) {
+          const i = y * w + x;
+          target[i] = 255;
+          if (other) other[i] = 0;
+        }
+      }
+    }
+  }
+
+  function stampCutBrush(xa, ya, xb, yb, tool) {
+    if (!cut) return;
+    const r = Math.max(1, cut.params.brush / 2);
+    const dist = Math.sqrt((xb - xa) * (xb - xa) + (yb - ya) * (yb - ya));
+    const steps = Math.max(1, Math.ceil(dist / Math.max(1, r * 0.4)));
+    const target = tool === "brushErase" ? cut.erase : cut.keep;
+    const other = tool === "brushErase" ? cut.keep : cut.erase;
+    for (let s = 0; s <= steps; s++) {
+      const t = s / steps;
+      stampCutDisc(xa + (xb - xa) * t, ya + (yb - ya) * t, r, target, other);
+    }
+  }
+
+  function onCropPointerDown(ev) {
+    if (!cut) return;
+    const c = $("cropCanvas");
+    try { if (c.setPointerCapture && ev.pointerId !== undefined) c.setPointerCapture(ev.pointerId); } catch (e) {}
+    if (ev.preventDefault) ev.preventDefault();
+    const pt = cutPointFromEvent(ev);
+    const tool = cut.tool;
+    if (tool === "bg" || tool === "keep") {
+      handleCutClick(pt.x, pt.y, tool);
+    } else {
+      pushCutHistory();
+      cut.hasEdits = true;
+      cut.saved = false;
+      cut.hover = null;
+      cutStroke = { lastX: pt.x, lastY: pt.y };
+      stampCutBrush(pt.x, pt.y, pt.x, pt.y, tool);
+      scheduleCutCompose();
+    }
+  }
+
+  function onCropPointerMove(ev) {
+    if (!cut) return;
+    const pt = cutPointFromEvent(ev);
+    if (cutStroke) {
+      stampCutBrush(cutStroke.lastX, cutStroke.lastY, pt.x, pt.y, cut.tool);
+      cutStroke.lastX = pt.x;
+      cutStroke.lastY = pt.y;
+      scheduleCutCompose();
+    } else if (cut.tool === "brushErase" || cut.tool === "brushKeep") {
+      cut.hover = { x: pt.x, y: pt.y };
+      if (!cutHoverRaf) {
+        cutHoverRaf = rafFn(() => { cutHoverRaf = 0; if (cut) drawCropPreview(); });
+      }
+    }
+  }
+
+  function onCropPointerUp(ev) {
+    if (cutStroke) {
+      cutStroke = null;
+      if (cut) composeCutout();
+    }
+    try {
+      const c = $("cropCanvas");
+      if (c.releasePointerCapture && ev && ev.pointerId !== undefined) c.releasePointerCapture(ev.pointerId);
+    } catch (e) {}
+  }
+
+  function onCropPointerLeave() {
+    if (cut && cut.hover) { cut.hover = null; drawCropPreview(); }
+  }
+
+  // ---- save / restore ----
+  async function saveCutoutAsPng(silent) {
+    if (!cut || editingIdx === null) return false;
+    if (!cut.hasEdits) {
+      if (!silent) showToast("아직 편집이 없어요 — ✨ 원터치 자동 배경제거를 먼저 눌러보세요");
+      return false;
+    }
+    const idx = cut.idx;
+    const png = cut.resultCanvas.toDataURL("image/png");
+    editingRawDataUrl = png;
+    editingImg = await loadImageFromUrl(png);
+    editingMeta = { cutout: true, alpha: true, origDataUrl: cut.origDataUrl };
+    const item = {
+      dataUrl: png,
+      zoom: Number($("cropZoom").value),
+      offsetX: Number($("cropX").value),
+      offsetY: Number($("cropY").value),
+      cutout: true,
+      alpha: true,
+      origDataUrl: cut.origDataUrl
+    };
+    photos[idx] = item;
+    await savePhotoDB(idx, item);
+    await rebuildImageCache();
+    renderSlotGrid();
+    cut.saved = true;
+    cut.savedBaseRGBA = new Uint8ClampedArray(cut.resultRGBA);
+    if (!silent) showToast("투명 PNG로 저장했어요! 이제 카드에 그대로 올라가요");
+    drawCropPreview();
+    return true;
+  }
+
+  async function restoreCutoutOriginal() {
+    if (!cut || editingIdx === null) return;
+    const idx = cut.idx;
+    pushCutHistory();
+    const origUrl = cut.origDataUrl;
+    let imgOrig;
+    try { imgOrig = await loadImageFromUrl(origUrl); } catch (e) { imgOrig = null; }
+    const origRGBA = imgOrig ? new Uint8ClampedArray(imageToRGBA(imgOrig, cut.w, cut.h)) : cut.origRGBA;
+    cut.origRGBA = origRGBA;
+    cut.baseIsOrig = true;
+    cut.baseRGBA = origRGBA;
+    cut.autoApplied = false;
+    cut.auto = null;
+    cut.autoSource = null;
+    cutNotice = "";
+    cut.keep.fill(0);
+    cut.erase.fill(0);
+    cut.hasEdits = false;
+    cut.autoSeq++;
+    cut.saved = false;
+    editingRawDataUrl = origUrl;
+    editingImg = imgOrig;
+    editingMeta = { cutout: false, alpha: cut.origHasAlpha, origDataUrl: null };
+    const p = photos[idx];
+    if (p && (p.cutout || p.origDataUrl || p.dataUrl !== origUrl)) {
+      const item = { dataUrl: origUrl, zoom: p.zoom || 1, offsetX: p.offsetX || 0, offsetY: p.offsetY || 0 };
+      if (cut.origHasAlpha) item.alpha = true;
+      photos[idx] = item;
+      await savePhotoDB(idx, item);
+      await rebuildImageCache();
+      renderSlotGrid();
+    }
+    composeCutout();
+    updateCutButtons();
+    showToast("원본 사진으로 되돌렸어요");
+  }
+
+  // ---- one-tap bulk auto cutout for uploaded photos (AI first, classic fallback) ----
+  let bulkAiFailed = false;
+  let bulkAiError = "";
+  async function autoCutoutOnePhoto(idx) {
+    const p = photos[idx];
+    if (!p || p.cutout) return false;
+    const origUrl = p.origDataUrl || p.dataUrl;
+    const img = await loadImageFromUrl(origUrl);
+    const w = img.width, h = img.height;
+    const data = new Uint8ClampedArray(imageToRGBA(img, w, h));
+    let res = null;
+    if (!bulkAiFailed) {
+      try {
+        res = await aiCutoutRGBA(w, h, data);
+      } catch (e) {
+        bulkAiFailed = true;
+        bulkAiError = String((e && e.message) || e || "알 수 없는 오류").slice(0, 120);
+      }
+    }
+    if (!res) {
+      res = await bgCall("auto", {
+        img: { width: w, height: h, data: data },
+        opts: { tolerance: CUT_DEFAULTS.tolerance, protect: CUT_DEFAULTS.protect, grow: 0, feather: CUT_DEFAULTS.feather }
+      });
+    }
+    if (!res || !res.stats || res.stats.fgRatio < 0.01 || res.stats.bgRatio < 0.01) return false;
+    const c = document.createElement("canvas");
+    c.width = w; c.height = h;
+    const ctx = c.getContext("2d");
+    const im = ctx.createImageData(w, h);
+    im.data.set(res.rgba);
+    ctx.putImageData(im, 0, 0);
+    const png = c.toDataURL("image/png");
+    const item = Object.assign({}, p, { dataUrl: png, cutout: true, alpha: true, origDataUrl: origUrl });
+    if (item.zoom == null) item.zoom = 1;
+    if (item.offsetX == null) item.offsetX = 0;
+    if (item.offsetY == null) item.offsetY = 0;
+    photos[idx] = item;
+    await savePhotoDB(idx, item);
+    return true;
+  }
+
+  let bulkCutRunning = false;
+  async function runBulkAutoCutout() {
+    if (bulkCutRunning) return;
+    const allIdx = Object.keys(photos).map(Number).filter(i => photos[i]).sort((a, b) => a - b);
+    const indices = allIdx.filter(i => !photos[i].cutout);
+    if (!allIdx.length) { showToast("먼저 사진을 올려주세요"); return; }
+    if (!indices.length) { showToast("모든 사진에 이미 누끼가 적용돼 있어요"); return; }
+    bulkCutRunning = true;
+    bulkAiFailed = false;
+    bulkAiError = "";
+    const btn = $("btnAutoAllCutout");
+    btn.disabled = true;
+    let done = 0;
+    let lastErr = "";
+    try {
+      for (let k = 0; k < indices.length; k++) {
+        btn.textContent = bulkAiFailed
+          ? `⏳ 누끼 처리 중 ${k + 1}/${indices.length} (영상처리)`
+          : `⏳ AI 누끼 처리 중 ${k + 1}/${indices.length}`;
+        try {
+          if (await autoCutoutOnePhoto(indices[k])) done++;
+        } catch (e) {
+          lastErr = String((e && e.message) || e || "").slice(0, 60);
+        }
+        await new Promise(r => setTimeout(r, 0));
+      }
+      await rebuildImageCache();
+      renderSlotGrid();
+      if (done > 0) showToast(`${done}장 자동 누끼 완료!${bulkAiFailed ? " (AI 대신 기본 영상처리로)" : " (AI)"} 마음에 안 들면 눌러서 다듬어요`);
+      else if (lastErr) showToast("배경제거 오류: " + lastErr);
+      else if (bulkAiFailed) showToast("AI 로드 실패(" + bulkAiError.slice(0, 50) + ") — 기본 영상처리로도 배경을 못 찾았어요");
+      else showToast("자동으로 지울 배경을 찾지 못했어요 — 사진을 눌러 직접 해보세요");
+    } finally {
+      bulkCutRunning = false;
+      aiHideProgress();
+      btn.disabled = false;
+      btn.textContent = "✨ 일괄 자동 누끼 (AI)";
+    }
+  }
+
+  function wireCutoutEvents() {
+    $("cutoutToggle").addEventListener("click", () => {
+      const panel = $("cutoutPanel");
+      panel.hidden = !panel.hidden;
+      syncCropStageMode();
+      drawCropPreview();
+    });
+    $("btnAutoCutout").addEventListener("click", () => runAutoCutout(false, true));
+    $("btnClassicCutout").addEventListener("click", () => runAutoCutout(false, true, { classicOnly: true }));
+    $("cutoutTools").addEventListener("click", ev => {
+      const b = ev.target && ev.target.closest ? ev.target.closest(".tool-btn") : null;
+      if (!b) return;
+      setCutTool(b.dataset.tool);
+    });
+    ["cutTolerance", "cutProtect", "cutGrow", "cutFeather", "cutBrush"].forEach(id => {
+      $(id).addEventListener("input", () => {
+        if (!cut) return;
+        readCutSliders();
+        if (id === "cutTolerance" || id === "cutProtect") {
+          if (cut.autoApplied && cut.autoSource !== "ai") scheduleAutoRerun();
+        } else if (id === "cutGrow" || id === "cutFeather") {
+          scheduleCutCompose();
+        }
+      });
+    });
+    $("btnCutoutUndo").addEventListener("click", undoCutout);
+    $("btnCutoutRestore").addEventListener("click", restoreCutoutOriginal);
+    $("btnCutoutSave").addEventListener("click", () => saveCutoutAsPng(false));
+    $("btnAutoAllCutout").addEventListener("click", runBulkAutoCutout);
+    const canvas = $("cropCanvas");
+    canvas.addEventListener("pointerdown", onCropPointerDown);
+    canvas.addEventListener("pointermove", onCropPointerMove);
+    canvas.addEventListener("pointerup", onCropPointerUp);
+    canvas.addEventListener("pointercancel", onCropPointerUp);
+    canvas.addEventListener("pointerleave", onCropPointerLeave);
+  }
+
+  // ===== Zoom Card Modal =====
+  function openZoomModal(idx) {
+    $("zoomTitle").textContent = `카드 #${idx + 1}`;
+    const c = $("zoomCanvas");
+    c.classList.toggle("round", state.cardShape === "circle");
+    renderCardToCanvas(c, idx);
+    try {
+      const url = c.toDataURL("image/png");
+      $("zoomDownload").href = url;
+      $("zoomDownload").download = `dobble-card-${idx + 1}.png`;
+    } catch (e) {}
+    $("zoomModal").classList.add("open");
+    $("zoomModal").setAttribute("aria-hidden", "false");
+  }
+
+  function closeZoomModal() {
+    $("zoomModal").classList.remove("open");
+    $("zoomModal").setAttribute("aria-hidden", "true");
+  }
+
+  // ===== Game View =====
+  function pickNewGamePair() {
+    const len = deck.length;
+    const a = Math.floor(Math.random() * len);
+    let b = Math.floor(Math.random() * len);
+    while (b === a) b = Math.floor(Math.random() * len);
+    gamePair = [a, b];
+    gameLocked = false;
+    $("gameMsg").className = "game-msg";
+    $("gameMsg").textContent = "똑같은 그림 1개를 찾아 눌러요!";
+    $("gameCanvasA").classList.toggle("round", state.cardShape === "circle");
+    $("gameCanvasB").classList.toggle("round", state.cardShape === "circle");
+    gameHitRegionsA = renderCardToCanvas($("gameCanvasA"), a);
+    gameHitRegionsB = renderCardToCanvas($("gameCanvasB"), b);
+
+    gameStart = performance.now();
+    clearInterval(gameTimer);
+    gameTimer = setInterval(() => {
+      if (gameLocked) return;
+      const dt = (performance.now() - gameStart) / 1000;
+      $("hudTime").textContent = `${dt.toFixed(1)}s`;
+    }, 100);
+    $("hudScore").textContent = String(gameScore);
+    $("hudBest").textContent = state.bestTime ? `${state.bestTime.toFixed(1)}s` : "-";
+  }
+
+  function getCommonSym(a, b) {
+    const setA = new Set(deck[a]);
+    for (const s of deck[b]) if (setA.has(s)) return s;
+    return -1;
+  }
+
+  function handleGameClick(canvas, regions, ev) {
+    if (gameLocked) return;
+    const rect = canvas.getBoundingClientRect();
+    const x = ((ev.clientX - rect.left) / rect.width) * canvas.width;
+    const y = ((ev.clientY - rect.top) / rect.height) * canvas.height;
+    let tapped = null;
+    for (const reg of regions) {
+      if (Math.hypot(x - reg.x, y - reg.y) <= reg.r * 1.1) {
+        tapped = reg.symIdx;
+        break;
+      }
+    }
+    if (tapped === null) return;
+    const common = getCommonSym(gamePair[0], gamePair[1]);
+    if (tapped === common) {
+      gameLocked = true;
+      clearInterval(gameTimer);
+      const dt = (performance.now() - gameStart) / 1000;
+      gameScore++;
+      if (!state.bestTime || dt < state.bestTime) {
+        state.bestTime = dt;
+        saveSetting("bestTime", state.bestTime);
+      }
+      $("hudScore").textContent = String(gameScore);
+      $("hudTime").textContent = `${dt.toFixed(1)}s`;
+      $("hudBest").textContent = `${state.bestTime.toFixed(1)}s`;
+      $("gameMsg").className = "game-msg ok";
+      $("gameMsg").textContent = `정답! ${dt.toFixed(1)}초 만에 찾았어요 🎉`;
+      renderCardToCanvas($("gameCanvasA"), gamePair[0], { highlightSym: common });
+      renderCardToCanvas($("gameCanvasB"), gamePair[1], { highlightSym: common });
+      setTimeout(pickNewGamePair, 1150);
+    } else {
+      gameScore = 0;
+      $("hudScore").textContent = "0";
+      $("gameMsg").className = "game-msg bad";
+      $("gameMsg").textContent = "앗, 이건 다른 카드에 없어요! 다시 찾아볼까요?";
+    }
+  }
+
+  // ===== A4 Sheet Builder =====
+  function buildA4Sheets() {
+    const perPage = state.perPage; // 6, 9, 12
+    const cols = perPage === 6 ? 2 : 3;
+    const rows = perPage === 6 ? 3 : (perPage === 9 ? 3 : 4);
+    const isSquare = state.cardShape === "square";
+    const W = 1654; // ~200 DPI A4 (light & crisp on phone!)
+    const H = 2339;
+    const padX = 76;
+    const padTop = 94;
+    const padBottom = 86;
+    const gap = isSquare ? 0 : 28;
+
+    const cellW = (W - padX * 2 - gap * (cols - 1)) / cols;
+    const cellH = (H - padTop - padBottom - gap * (rows - 1)) / rows;
+    const cardSize = isSquare
+      ? Math.floor(Math.min(cellW, cellH))
+      : Math.floor(Math.min(cellW, cellH) - 10);
+
+    const gridW = cols * cardSize + (cols - 1) * gap;
+    const gridH = rows * cardSize + (rows - 1) * gap;
+    const startX = (W - gridW) / 2;
+    const startY = padTop + (H - padTop - padBottom - gridH) / 2;
+
+    const list = $("sheetPreviewList");
+    list.innerHTML = "";
+
+    const totalPages = Math.ceil(deck.length / perPage);
+    const tempCard = document.createElement("canvas");
+    tempCard.width = cardSize;
+    tempCard.height = cardSize;
+
+    for (let page = 0; page < totalPages; page++) {
+      const sheet = document.createElement("canvas");
+      sheet.width = W;
+      sheet.height = H;
+      const ctx = sheet.getContext("2d");
+
+      // White paper
+      ctx.fillStyle = "#FFFFFF";
+      ctx.fillRect(0, 0, W, H);
+
+      // Subtle header
+      ctx.fillStyle = "#261D4B";
+      ctx.font = 'bold 30px "Pretendard", sans-serif';
+      ctx.textAlign = "left";
+      ctx.fillText(state.title.trim() || "도블 도안 메이커", padX, 58);
+
+      ctx.fillStyle = "#6B6287";
+      ctx.font = 'bold 24px "Pretendard", sans-serif';
+      ctx.textAlign = "right";
+      ctx.fillText(`A4 · ${page + 1} / ${totalPages}장 (${isSquare ? "정사각 일자 재단" : "원형 점선 오리기"})`, W - padX, 58);
+
+      const startIdx = page * perPage;
+      const endIdx = Math.min(deck.length, startIdx + perPage);
+
+      for (let i = startIdx; i < endIdx; i++) {
+        const local = i - startIdx;
+        const r = Math.floor(local / cols);
+        const c = local % cols;
+        const x0 = startX + c * (cardSize + gap);
+        const y0 = startY + r * (cardSize + gap);
+        const cx = x0 + cardSize / 2;
+        const cy = y0 + cardSize / 2;
+
+        // Render card
+        renderCardToCanvas(tempCard, i, { sharpCorners: isSquare });
+        ctx.drawImage(tempCard, x0, y0);
+
+        if (!isSquare) {
+          // Dashed circular cutting guide
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(cx, cy, cardSize / 2 + 5, 0, Math.PI * 2);
+          ctx.setLineDash([12, 10]);
+          ctx.strokeStyle = "#8C84A8";
+          ctx.lineWidth = 2.5;
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      // Clean straight grid cutting lines for square cards
+      if (isSquare) {
+        const drawnRows = Math.ceil((endIdx - startIdx) / cols);
+        ctx.save();
+        ctx.setLineDash([10, 8]);
+        ctx.strokeStyle = "#5C5478";
+        ctx.lineWidth = 2;
+        for (let c = 0; c <= cols; c++) {
+          const lx = startX + c * cardSize;
+          ctx.beginPath();
+          ctx.moveTo(lx, startY - 22);
+          ctx.lineTo(lx, startY + drawnRows * cardSize + 22);
+          ctx.stroke();
+        }
+        for (let r = 0; r <= drawnRows; r++) {
+          const ly = startY + r * cardSize;
+          ctx.beginPath();
+          ctx.moveTo(startX - 22, ly);
+          ctx.lineTo(startX + cols * cardSize + 22, ly);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // Footer
+      ctx.fillStyle = "#8C84A8";
+      ctx.font = '22px "Pretendard", sans-serif';
+      ctx.textAlign = "center";
+      ctx.fillText(`카드 #${startIdx + 1} ~ #${endIdx} (전체 ${deck.length}장)`, W / 2, H - 36);
+
+      const dataUrl = sheet.toDataURL("image/png");
+
+      const box = document.createElement("div");
+      box.className = "sheet-item";
+
+      const head = document.createElement("div");
+      head.className = "sheet-item-head";
+      const lbl = document.createElement("strong");
+      lbl.textContent = `A4 시트 ${page + 1} / ${totalPages} (카드 #${startIdx + 1}~#${endIdx})`;
+
+      const dl = document.createElement("a");
+      dl.className = "btn btn-primary";
+      dl.href = dataUrl;
+      dl.download = `dobble-a4-p${page + 1}-of-${totalPages}.png`;
+      dl.textContent = "PNG 저장 / 공유";
+
+      head.appendChild(lbl);
+      head.appendChild(dl);
+
+      const imgWrap = document.createElement("div");
+      imgWrap.className = "sheet-img-wrap";
+      const img = document.createElement("img");
+      img.src = dataUrl;
+      img.alt = `A4 시트 ${page + 1}`;
+      imgWrap.appendChild(img);
+
+      box.appendChild(head);
+      box.appendChild(imgWrap);
+      list.appendChild(box);
+    }
+
+    showToast(`A4 도안 ${totalPages}장 생성 완료!`);
+  }
+
+  // ===== Tab Switching =====
+  function switchTab(name) {
+    document.querySelectorAll(".tab-btn").forEach(b => {
+      b.classList.toggle("active", b.dataset.tab === name);
+    });
+    document.querySelectorAll(".view").forEach(v => {
+      v.classList.toggle("active", v.id === `view-${name}`);
+    });
+    if (name === "cards") renderCardsGrid();
+    if (name === "play") pickNewGamePair();
+    else clearInterval(gameTimer);
+  }
+
+  // ===== Wire Events =====
+  function wireEvents() {
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+    });
+
+    document.querySelectorAll(".size-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const nextN = Number(btn.dataset.n);
+        if (nextN === state.n) return;
+        state.n = nextN;
+        saveSetting("n", state.n);
+        buildDeckAndLayouts();
+        renderSizeButtons();
+        renderSlotGrid();
+        showToast(`${nextN * nextN + nextN + 1}장 도블로 바꿨어요!`);
+      });
+    });
+
+    $("multiFileInput").addEventListener("change", async ev => {
+      const files = Array.from(ev.target.files || []);
+      if (!files.length) return;
+      const total = state.n * state.n + state.n + 1;
+      showToast(`사진 ${files.length}장 불러오는 중...`);
+
+      // Place into empty slots first, then overwrite from start if full
+      let slot = 0;
+      let added = 0;
+      for (const file of files) {
+        while (slot < total && photos[slot]) slot++;
+        if (slot >= total) break;
+        try {
+          const res = await compressImageFile(file);
+          const item = { dataUrl: res.dataUrl, zoom: 1, offsetX: 0, offsetY: 0 };
+          if (res.hasAlpha) item.alpha = true;
+          photos[slot] = item;
+          await savePhotoDB(slot, item);
+          added++;
+          slot++;
+        } catch (e) {}
+      }
+      ev.target.value = "";
+      await rebuildImageCache();
+      renderSlotGrid();
+      if (added > 0) showToast(`사진 ${added}장 들어갔어요!`);
+      if (files.length > added) {
+        showToast(`빈 칸이 꽉 차서 ${added}장만 들어갔어요`);
+      }
+    });
+
+    $("btnResetPhotos").addEventListener("click", async () => {
+      if (!Object.keys(photos).length) {
+        showToast("지울 사진이 없어요");
+        return;
+      }
+      photos = {};
+      imageCache = {};
+      await clearPhotosDB();
+      renderSlotGrid();
+      showToast("사진을 모두 비웠어요");
+    });
+
+    $("btnShuffle").addEventListener("click", () => {
+      state.seed = Math.floor(Math.random() * 100000000);
+      saveSetting("seed", state.seed);
+      buildDeckAndLayouts();
+      renderCardsGrid();
+      showToast("배치를 새로 섞었어요!");
+    });
+
+    document.querySelectorAll(".cardShapeChips .chip").forEach(ch => {
+      ch.addEventListener("click", () => {
+        state.cardShape = ch.dataset.cardshape;
+        saveSetting("cardShape", state.cardShape);
+        buildDeckAndLayouts();
+        renderSwatches();
+        renderCardsGrid();
+        if ($("sheetPreviewList").children.length > 0) buildA4Sheets();
+        showToast(state.cardShape === "square" ? "정사각 카드로 바꿨어요!" : "원형 카드로 바꿨어요!");
+      });
+    });
+
+    document.querySelectorAll("#shapeChips .chip").forEach(ch => {
+      ch.addEventListener("click", () => {
+        state.shape = ch.dataset.shape;
+        saveSetting("shape", state.shape);
+        renderSwatches();
+        renderCardsGrid();
+      });
+    });
+
+    document.querySelectorAll("#modeChips .chip").forEach(ch => {
+      ch.addEventListener("click", () => {
+        state.mode = ch.dataset.mode;
+        saveSetting("mode", state.mode);
+        buildDeckAndLayouts();
+        renderSwatches();
+        renderCardsGrid();
+      });
+    });
+
+    document.querySelectorAll("#perPageChips .chip").forEach(ch => {
+      ch.addEventListener("click", () => {
+        state.perPage = Number(ch.dataset.per);
+        saveSetting("perPage", state.perPage);
+        renderSwatches();
+      });
+    });
+
+    $("deckTitleInput").addEventListener("input", ev => {
+      state.title = ev.target.value;
+      saveSetting("title", state.title);
+    });
+
+    $("btnBuildSheets").addEventListener("click", () => {
+      buildA4Sheets();
+    });
+
+    // Crop modal events
+    $("cropClose").addEventListener("click", closeCropModal);
+    $("cropModal").addEventListener("click", ev => {
+      if (ev.target === $("cropModal")) closeCropModal();
+    });
+    ["cropZoom", "cropX", "cropY"].forEach(id => {
+      $(id).addEventListener("input", drawCropPreview);
+    });
+    $("cropReplace").addEventListener("click", () => $("singleFileInput").click());
+    $("singleFileInput").addEventListener("change", async ev => {
+      const f = ev.target.files && ev.target.files[0];
+      if (!f) return;
+      try {
+        const res = await compressImageFile(f);
+        editingRawDataUrl = res.dataUrl;
+        editingImg = await loadImageFromUrl(editingRawDataUrl);
+        editingMeta = { cutout: false, alpha: res.hasAlpha, origDataUrl: null };
+        $("cropZoom").value = 1;
+        $("cropX").value = 0;
+        $("cropY").value = 0;
+        $("cropDelete").style.display = "inline-flex";
+        await startCutoutSession(editingIdx, editingRawDataUrl, null);
+        syncCutSlidersFromSession();
+        syncCutToolUI();
+        updateCutButtons();
+        updateCutoutStatus();
+        drawCropPreview();
+        showToast(cut && cut.origHasAlpha ? "투명 PNG를 투명도 그대로 불러왔어요" : "사진을 교체했어요");
+      } catch (e) {}
+      ev.target.value = "";
+    });
+    $("cropSave").addEventListener("click", async () => {
+      if (editingIdx === null) return;
+      // What you see is what gets saved: commit cut-out edits made in the 배경 제거 panel
+      if (cut && cut.idx === editingIdx && cut.hasEdits && !cut.saved) {
+        try { await saveCutoutAsPng(true); } catch (e) {}
+      }
+      if (editingRawDataUrl) {
+        const item = {
+          dataUrl: editingRawDataUrl,
+          zoom: Number($("cropZoom").value),
+          offsetX: Number($("cropX").value),
+          offsetY: Number($("cropY").value)
+        };
+        if (editingMeta.cutout) item.cutout = true;
+        if (editingMeta.alpha || editingMeta.cutout) item.alpha = true;
+        if (editingMeta.origDataUrl) item.origDataUrl = editingMeta.origDataUrl;
+        photos[editingIdx] = item;
+        await savePhotoDB(editingIdx, item);
+        await rebuildImageCache();
+        renderSlotGrid();
+        showToast(`#${editingIdx + 1} 사진 적용했어요`);
+      }
+      closeCropModal();
+    });
+    $("cropDelete").addEventListener("click", async () => {
+      if (editingIdx === null) return;
+      delete photos[editingIdx];
+      delete imageCache[editingIdx];
+      await savePhotoDB(editingIdx, null);
+      renderSlotGrid();
+      closeCropModal();
+      showToast("사진을 뺐어요");
+    });
+
+    // Zoom modal events
+    $("zoomClose").addEventListener("click", closeZoomModal);
+    $("zoomModal").addEventListener("click", ev => {
+      if (ev.target === $("zoomModal")) closeZoomModal();
+    });
+
+    // Game events
+    $("btnNextPair").addEventListener("click", pickNewGamePair);
+    $("gameCanvasA").addEventListener("click", ev => handleGameClick($("gameCanvasA"), gameHitRegionsA, ev));
+    $("gameCanvasB").addEventListener("click", ev => handleGameClick($("gameCanvasB"), gameHitRegionsB, ev));
+
+    // Background removal (누끼) events
+    wireCutoutEvents();
+  }
+
+  // ===== Init =====
+  async function init() {
+    loadSettings();
+    await loadPhotosDB();
+    await rebuildImageCache();
+    buildDeckAndLayouts();
+    renderSizeButtons();
+    renderSwatches();
+    renderSlotGrid();
+    wireEvents();
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>
